@@ -16,6 +16,9 @@ for (const envPath of envCandidates) {
   }
 }
 
+let lastDbError = null;
+let retryTimer = null;
+
 const conectarDB = async () => {
   const mongoUri =
     process.env.DB_MONGO ||
@@ -24,6 +27,7 @@ const conectarDB = async () => {
     '';
 
   if (!mongoUri.trim()) {
+    lastDbError = 'Falta variable de entorno DB_MONGO / MONGODB_URI / MONGO_URI';
     console.error(
       'ERROR: No se encontró la variable de entorno DB_MONGO (ni MONGODB_URI / MONGO_URI). ' +
         'En Render, ve a tu servicio -> Environment -> Add Environment Variable y agrega DB_MONGO con la URI de MongoDB Atlas.'
@@ -32,12 +36,30 @@ const conectarDB = async () => {
   }
 
   try {
-    await mongoose.connect(mongoUri.trim());
+    await mongoose.connect(mongoUri.trim(), {
+      serverSelectionTimeoutMS: 10000,
+    });
+    lastDbError = null;
+    if (retryTimer) {
+      clearTimeout(retryTimer);
+      retryTimer = null;
+    }
     console.log('Base de datos Conectada');
   } catch (error) {
-    console.error('Error al conectar con MongoDB:', error.message || error);
-    process.exit(1);
+    lastDbError = error.message || String(error);
+    console.error(
+      'Error al conectar con MongoDB (revisa Network Access 0.0.0.0/0 en Atlas y DB_MONGO):',
+      lastDbError
+    );
+    if (!retryTimer) {
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        conectarDB();
+      }, 15000);
+    }
   }
 };
+
+conectarDB.getLastDbError = () => lastDbError;
 
 module.exports = conectarDB;

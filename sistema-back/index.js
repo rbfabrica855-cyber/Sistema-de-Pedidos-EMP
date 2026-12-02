@@ -4,11 +4,12 @@ if (!bufferMod.SlowBuffer) {
 }
 
 const { checkToken } = require("./utils/middleware");
-const { client } = require("./utils/whatsapp");
+const { client, whatsappEnabled } = require("./utils/whatsapp");
 const conectarDB = require("./config/db");
 const cors = require("cors");
 const express = require("express");
 const http = require("http");
+const mongoose = require("mongoose");
 const qrcode2 = require("qrcode");
 const socketIo = require("socket.io");
 const whatsappRoutes = require("./routes/whatsapp.route");
@@ -81,10 +82,37 @@ client.on("auth_failure", (msg) => {
   console.error("WhatsApp auth failure", msg);
 });
 
-client.initialize().catch(err => {
-  console.error("Error crítico al inicializar WhatsApp:", err);
+if (whatsappEnabled) {
+  client.initialize().catch(err => {
+    console.error("Error crítico al inicializar WhatsApp:", err);
+  });
+} else {
+  console.log("WhatsApp/Puppeteer desactivado (define ENABLE_WHATSAPP=true para activarlo)");
+}
+
+if (process.env.ENABLE_CRON === 'true') {
+  require("./cron");
+}
+
+app.get("/", (_req, res) => {
+  res.json({
+    ok: true,
+    service: "sistema-pedidos-emp-back",
+    dbReady: mongoose.connection.readyState === 1,
+    dbError: conectarDB.getLastDbError ? conectarDB.getLastDbError() : null,
+  });
 });
-require("./cron");
+
+app.get("/api/health", (_req, res) => {
+  const ready = mongoose.connection.readyState === 1;
+  res.status(ready ? 200 : 503).json({
+    ok: ready,
+    dbReady: ready,
+    dbState: mongoose.connection.readyState,
+    dbError: conectarDB.getLastDbError ? conectarDB.getLastDbError() : null,
+  });
+});
+
 app.use("/api/login", require("./routes/login"));
 app.use("/api/medico", checkToken, require("./routes/medico"));
 app.use("/api/especialidad", checkToken, require("./routes/especialidad"));
