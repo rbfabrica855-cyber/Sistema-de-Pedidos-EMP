@@ -1,0 +1,910 @@
+<app-admin-nav></app-admin-nav>
+
+<div class="arancel-container">
+
+  <!-- Pestañas de navegación -->
+  <div class="arancel-nav-tabs no-print">
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'inicio'" (click)="cambiarVista('inicio')">
+      🏠 Menú Principal y Estadísticas
+    </button>
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'facturador'" (click)="cambiarVista('facturador')">
+      🧾 Hacer Presupuesto / Cobro
+    </button>
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'nomenclador'" (click)="cambiarVista('nomenclador')">
+      📚 Gestionar Nomenclador ({{ nomencladorCatalogo.length }})
+    </button>
+    <button type="button" class="tab-btn btn-modo-paciente-tab" routerLink="/" title="Pasar a Modo Paciente para sacar turnos o ver mis turnos">
+      👤 Modo Paciente
+    </button>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VISTA 1: PANTALLA PRINCIPAL (Opciones e Informes) -->
+  <!-- ======================================================== -->
+  <section class="inicio-dashboard no-print" *ngIf="vistaActual === 'inicio'">
+    <div class="hero-card">
+      <div class="hero-header-row">
+        <div>
+          <span class="institucion-badge">HOSPITAL DISTRITAL LAS HERAS · DEPARTAMENTO DE ARANCELAMIENTO</span>
+          <h1 class="hero-title">Sistema de Facturación y Presupuestos</h1>
+          <p class="hero-subtitle">
+            Emisión de presupuestos y comprobantes internos según el nomenclador oficial del hospital (Tel. 297 4974666 - Int. 174 · Santa Cruz).
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn-paciente-hero" routerLink="/" title="Acceder al sistema como paciente">
+            👤 Modo Paciente
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dashboard-options-grid">
+      <div class="option-card-hub opt-facturador" (click)="cambiarVista('facturador')">
+        <div class="option-icon-bubble">🧾</div>
+        <div class="option-content">
+          <h2 class="opt-title">Hacer Presupuesto / Cobro</h2>
+          <p class="opt-desc">
+            Emisión con cálculo automático según modalidad: <b>Paciente Particular (0%)</b>, <b>Paciente Extranjero (+50%)</b> o <b>Medicina Laboral (+20%)</b>. Búsqueda por código o descripción e impresión.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Iniciar Presupuesto / Cobro →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="option-card-hub opt-nomenclador" (click)="cambiarVista('nomenclador')">
+        <div class="option-icon-bubble">📚</div>
+        <div class="option-content">
+          <h2 class="opt-title">Gestionar Nomenclador</h2>
+          <p class="opt-desc">
+            Administrar las <b>{{ nomencladorCatalogo.length }}</b> prestaciones oficiales: dar de alta nuevos códigos, actualizar honorarios, gastos, medicación y totales o dar de baja prácticas.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Gestionar Códigos y Aranceles →</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="option-card-hub opt-historial" (click)="toggleHistorial()">
+        <div class="option-icon-bubble">📁</div>
+        <div class="option-content">
+          <h2 class="opt-title">Historial de Presupuestos y Cobros</h2>
+          <p class="opt-desc">
+            Consultar comprobantes o presupuestos emitidos, filtrar por paciente o fecha, recargar para reimpresión y <b>eliminar registros mediante contraseña</b>.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Consultar Historial →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Informe de Prácticas Más Solicitadas -->
+    <div class="informe-section-card">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-h2">📊 Informe de Prácticas Más Solicitadas</h2>
+          <span class="section-sub">Ranking de prestaciones con mayor demanda en presupuestos y cobros emitidos</span>
+        </div>
+
+        <div class="filter-dates-row">
+          <div class="date-input-group">
+            <label>Desde:</label>
+            <input type="date" [(ngModel)]="fechaInicioSolicitadas" (change)="cargarPrestacionesMasSolicitadas()" class="form-control-sm">
+          </div>
+          <div class="date-input-group">
+            <label>Hasta:</label>
+            <input type="date" [(ngModel)]="fechaFinSolicitadas" (change)="cargarPrestacionesMasSolicitadas()" class="form-control-sm">
+          </div>
+          <button type="button" class="btn-sm-filter" (click)="cargarPrestacionesMasSolicitadas()">Filtrar</button>
+          <button type="button" class="btn-sm-clear" (click)="reiniciarFiltroSolicitados()" *ngIf="fechaInicioSolicitadas || fechaFinSolicitadas">Ver Todo</button>
+        </div>
+      </div>
+
+      <div class="metric-chips-grid">
+        <div class="metric-chip">
+          <span class="chip-label">Total Prácticas Solicitadas</span>
+          <span class="chip-val">{{ totalUnidadesSolicitadas }} un.</span>
+        </div>
+        <div class="metric-chip">
+          <span class="chip-label">Variedad de Códigos</span>
+          <span class="chip-val">{{ prestacionesMasSolicitadas.length }} prácticas</span>
+        </div>
+        <div class="metric-chip">
+          <span class="chip-label">Total Presupuestado / Cobrado</span>
+          <span class="chip-val chip-green">${{ totalRecaudadoSolicitados | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div class="table-responsive-box">
+        <div *ngIf="cargandoSolicitadas" class="loading-state">
+          Cargando informe de prácticas...
+        </div>
+
+        <div *ngIf="!cargandoSolicitadas && prestacionesMasSolicitadas.length === 0" class="empty-solicitados">
+          <p>No hay registros de prácticas solicitadas para el período seleccionado.</p>
+          <small>Los datos se registran automáticamente cada vez que se guarda un presupuesto o comprobante.</small>
+        </div>
+
+        <table class="report-table" *ngIf="!cargandoSolicitadas && prestacionesMasSolicitadas.length > 0">
+          <thead>
+            <tr>
+              <th style="width: 70px; text-align: center;">Ranking</th>
+              <th style="width: 120px;">Código</th>
+              <th>Práctica / Descripción</th>
+              <th style="text-align: center; width: 130px;">Cantidad</th>
+              <th style="text-align: center; width: 120px;">Registros</th>
+              <th style="text-align: right; width: 160px;">Total Facturado ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of prestacionesMasSolicitadas; let idx = index">
+              <td style="text-align: center;">
+                <span class="rank-badge" [class.rank-top]="idx < 3">#{{ idx + 1 }}</span>
+              </td>
+              <td><span class="code-pill">{{ p.codigo || 'S/C' }}</span></td>
+              <td><b>{{ p.descripcion }}</b></td>
+              <td style="text-align: center;">
+                <span class="units-badge">{{ p.totalCantidad }}</span>
+              </td>
+              <td style="text-align: center;">{{ p.totalSolicitudes }}</td>
+              <td style="text-align: right; font-weight: 700; color: #28a745;">
+                ${{ p.totalRecaudado | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- VISTA 2: FACTURADOR / PRESUPUESTADOR -->
+  <!-- ======================================================== -->
+  <div *ngIf="vistaActual === 'facturador'">
+    <header class="top-header no-print">
+      <div class="header-info">
+        <span class="institucion-badge">HOSPITAL DISTRITAL LAS HERAS · ARANCELAMIENTO</span>
+        <h1 class="header-title">Facturador y Presupuestos</h1>
+        <p class="header-desc">
+          Cálculo automático sobre el nomenclador oficial según condición del paciente (Particular, Extranjero +50% o Medicina Laboral +20%).
+        </p>
+      </div>
+
+      <div class="header-toolbar">
+        <button type="button" class="tool-btn" (click)="toggleCatalogoModal()">
+          <span class="tool-icon">📋</span>
+          <span>Nomenclador ({{ nomencladorCatalogo.length }})</span>
+        </button>
+
+        <button type="button" class="tool-btn" (click)="toggleHistorial()">
+          <span class="tool-icon">📁</span>
+          <span>Historial</span>
+        </button>
+
+        <button type="button" class="tool-btn btn-nuevo" (click)="nuevoComprobante()">
+          <span class="tool-icon">🔄</span>
+          <span>Nuevo</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Selector de Tipo de Paciente en tarjetas interactivas -->
+    <section class="tipo-selection-section no-print">
+      <div class="section-label">
+        <span>MODALIDAD / TIPO DE PACIENTE:</span>
+        <small>(Haga clic en una opción para aplicar el arancel correspondiente a todo el presupuesto)</small>
+      </div>
+
+      <div class="tipo-cards-grid">
+        <div
+          class="tipo-card tipo-card-particular"
+          [class.selected]="tipoPaciente === 'Paciente Particular'"
+          (click)="seleccionarTipoPaciente('Paciente Particular')">
+          <div class="card-radio-indicator">
+            <span class="radio-dot" *ngIf="tipoPaciente === 'Paciente Particular'">✓</span>
+          </div>
+          <div class="card-details">
+            <span class="card-title">Paciente Particular</span>
+            <span class="card-percent">Valor Base (0%)</span>
+            <span class="card-desc">100% del nomenclador oficial</span>
+          </div>
+        </div>
+
+        <div
+          class="tipo-card tipo-card-extranjero"
+          [class.selected]="tipoPaciente === 'Paciente Extranjero'"
+          (click)="seleccionarTipoPaciente('Paciente Extranjero')">
+          <div class="card-radio-indicator">
+            <span class="radio-dot" *ngIf="tipoPaciente === 'Paciente Extranjero'">✓</span>
+          </div>
+          <div class="card-details">
+            <span class="card-title">Paciente Extranjero</span>
+            <span class="card-percent">+ 50%</span>
+            <span class="card-desc">Recargo del 50% sobre el total</span>
+          </div>
+        </div>
+
+        <div
+          class="tipo-card tipo-card-laboral"
+          [class.selected]="tipoPaciente === 'Paciente Medicina Laboral'"
+          (click)="seleccionarTipoPaciente('Paciente Medicina Laboral')">
+          <div class="card-radio-indicator">
+            <span class="radio-dot" *ngIf="tipoPaciente === 'Paciente Medicina Laboral'">✓</span>
+          </div>
+          <div class="card-details">
+            <span class="card-title">Medicina Laboral</span>
+            <span class="card-percent">+ 20%</span>
+            <span class="card-desc">Recargo del 20% sobre el total</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hoja del Presupuesto / Comprobante -->
+    <main class="comprobante-card">
+
+      <!-- Membrete institucional -->
+      <div class="comprobante-header">
+        <div class="header-logo-container">
+          <img src="logos/logo-lg-transp.png" alt="Hospital Distrital Las Heras" class="hospital-logo">
+        </div>
+        <div class="header-text-container">
+          <h2 class="comprobante-titulo">
+            {{ tipoDocumento === 'Presupuesto' ? 'PRESUPUESTO DE ARANCELAMIENTO' : 'COMPROBANTE INTERNO – COBRO DE PRESTACIONES' }}
+          </h2>
+          <span class="comprobante-subtitulo">
+            HOSPITAL DISTRITAL LAS HERAS · SANTA CRUZ · DEPARTAMENTO DE ARANCELAMIENTO (TEL. 297 4974666 - INT. 174)
+          </span>
+        </div>
+        <div class="header-comprobante-id">
+          <span class="id-etiqueta">{{ tipoDocumento === 'Presupuesto' ? 'PRESUPUESTO' : 'COMPROBANTE' }}</span>
+          <span class="id-numero">{{ numeroComprobanteActual || 'NUEVO' }}</span>
+        </div>
+      </div>
+
+      <!-- Cabecera de datos -->
+      <div class="cabecera-form-grid">
+        <div class="form-group col-doc">
+          <label for="selectTipoDoc">Documento:</label>
+          <select id="selectTipoDoc" [(ngModel)]="tipoDocumento" class="form-control select-control">
+            <option value="Presupuesto">Presupuesto</option>
+            <option value="Comprobante de Cobro">Comprobante de Cobro</option>
+          </select>
+        </div>
+
+        <div class="form-group col-fecha">
+          <label for="inputFecha">Fecha:</label>
+          <input id="inputFecha" type="date" [(ngModel)]="fecha" class="form-control">
+        </div>
+
+        <div class="form-group col-dni">
+          <label for="inputDni">DNI / Pasaporte / HC:</label>
+          <div class="input-con-accion">
+            <input
+              id="inputDni"
+              type="text"
+              [(ngModel)]="dni"
+              (keyup.enter)="buscarPacientePorDni()"
+              placeholder="Ej: 43890377"
+              class="form-control">
+            <button
+              type="button"
+              class="btn-buscar no-print"
+              (click)="buscarPacientePorDni()"
+              [disabled]="buscandoPaciente"
+              title="Buscar paciente por DNI en el sistema">
+              {{ buscandoPaciente ? '...' : 'Buscar' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group col-paciente">
+          <label for="inputPaciente">Paciente (Nombre y Apellido):</label>
+          <input
+            id="inputPaciente"
+            type="text"
+            [(ngModel)]="paciente"
+            placeholder="Nombre y Apellido del paciente"
+            class="form-control">
+        </div>
+
+        <div class="form-group col-ref">
+          <label for="inputReferencia">Empresa / ART / Nacionalidad:</label>
+          <input
+            id="inputReferencia"
+            type="text"
+            [(ngModel)]="referencia"
+            placeholder="Opcional (ej: Empresa, ART, País)"
+            class="form-control">
+        </div>
+
+        <div class="form-group col-tipo">
+          <label for="selectTipoPac">Tipo de Paciente:</label>
+          <select
+            id="selectTipoPac"
+            [(ngModel)]="tipoPaciente"
+            (change)="onTipoPacienteChange()"
+            class="form-control select-control">
+            <option value="Paciente Particular">Paciente Particular (0%)</option>
+            <option value="Paciente Extranjero">Paciente Extranjero (+50%)</option>
+            <option value="Paciente Medicina Laboral">Paciente Medicina Laboral (+20%)</option>
+          </select>
+        </div>
+
+        <div class="form-group col-recargo">
+          <label>Recargo:</label>
+          <div class="porcentaje-indicator" [ngClass]="'p-badge-' + porcentajeRecargo">
+            +{{ porcentajeRecargo }}%
+          </div>
+        </div>
+
+        <div class="form-group col-obs">
+          <label for="inputObs">Observaciones:</label>
+          <input
+            id="inputObs"
+            type="text"
+            [(ngModel)]="observaciones"
+            placeholder="Notas o aclaraciones del presupuesto / cobro"
+            class="form-control">
+        </div>
+      </div>
+
+      <!-- Grilla de Prácticas -->
+      <div class="table-responsive">
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th class="th-item">N.°</th>
+              <th class="th-code">Código</th>
+              <th class="th-desc">Descripción / Práctica</th>
+              <th class="th-cant">Cant.</th>
+              <th class="th-unit">Valor Unit. ($)</th>
+              <th class="th-sub">Subtotal ($)</th>
+              <th class="th-porc">Recargo</th>
+              <th class="th-cobro">Importe Final ($)</th>
+              <th class="th-accion no-print">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of items; let idx = index">
+              <td class="td-item">
+                <span class="num-badge">{{ idx + 1 }}</span>
+              </td>
+
+              <td class="td-code">
+                <input
+                  type="text"
+                  [(ngModel)]="row.codigo"
+                  (ngModelChange)="onBuscarPracticaFila(idx, $event)"
+                  (focus)="onFocusFila(idx)"
+                  (blur)="cerrarSugerenciasConDelay()"
+                  placeholder="Código..."
+                  class="table-input code-input">
+              </td>
+
+              <td class="td-desc" style="position: relative;">
+                <input
+                  type="text"
+                  [(ngModel)]="row.descripcion"
+                  (ngModelChange)="onBuscarPracticaFila(idx, $event)"
+                  (focus)="onFocusFila(idx)"
+                  (blur)="cerrarSugerenciasConDelay()"
+                  placeholder="Busque por código o nombre de práctica..."
+                  class="table-input desc-input">
+
+                <div class="desglose-mini" *ngIf="row.honorarios > 0 || row.gastos > 0 || row.medicacion > 0">
+                  Hon: ${{ row.honorarios | number:'1.2-2' }} · Gas: ${{ row.gastos | number:'1.2-2' }}
+                  <span *ngIf="row.medicacion > 0"> · Med: ${{ row.medicacion | number:'1.2-2' }}</span>
+                </div>
+
+                <!-- Dropdown de autocompletado rápido -->
+                <div class="autocomplete-dropdown no-print" *ngIf="filaActivaSugerencias === idx && sugerenciasFila.length > 0">
+                  <div
+                    class="autocomplete-item"
+                    *ngFor="let sug of sugerenciasFila"
+                    (mousedown)="seleccionarSugerenciaFila(idx, sug)">
+                    <span class="sug-code">{{ sug.codigo }}</span>
+                    <span class="sug-desc">{{ sug.descripcion }}</span>
+                    <span class="sug-price">${{ sug.total | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td class="td-cant">
+                <input
+                  type="number"
+                  min="1"
+                  [(ngModel)]="row.cantidad"
+                  (ngModelChange)="onCantidadChange(idx)"
+                  class="table-input cant-input">
+              </td>
+
+              <td class="td-unit">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  [(ngModel)]="row.precioUnitario"
+                  (ngModelChange)="onPrecioUnitarioChange(idx)"
+                  class="table-input price-input">
+              </td>
+
+              <td class="td-sub">
+                <span class="price-text">${{ row.subtotal | number:'1.2-2' }}</span>
+              </td>
+
+              <td class="td-porc">
+                <span class="porc-pill">+{{ row.porcentajeRecargo }}%</span>
+              </td>
+
+              <td class="td-cobro">
+                <span class="price-highlight">${{ row.importeCobrar | number:'1.2-2' }}</span>
+              </td>
+
+              <td class="td-accion no-print">
+                <button
+                  type="button"
+                  class="btn-delete-row"
+                  (click)="eliminarItem(idx)"
+                  title="Eliminar fila">
+                  ✕
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Botones de acción de tabla -->
+      <div class="table-actions-bar no-print">
+        <div class="table-actions-left">
+          <button type="button" class="btn-action btn-add-row" (click)="agregarItem()">
+            <span>➕</span> Agregar Práctica
+          </button>
+          <button type="button" class="btn-action btn-open-cat" (click)="toggleCatalogoModal()">
+            <span>🔍</span> Buscar en Nomenclador Oficial
+          </button>
+        </div>
+
+        <div class="table-summary-count">
+          Total de prácticas: <b>{{ items.length }}</b> ítems ({{ totalCantidadPracticas }} unidades)
+        </div>
+      </div>
+
+      <!-- Totales -->
+      <div class="totales-wrapper">
+        <div class="totales-observaciones-print print-only">
+          <p><b>Condición:</b> {{ tipoPaciente }} (+{{ porcentajeRecargo }}%)</p>
+          <p *ngIf="referencia"><b>Empresa / ART / Ref.:</b> {{ referencia }}</p>
+          <p><b>Observaciones:</b> {{ observaciones || 'Sin observaciones' }}</p>
+          <p><b>Emitido por:</b> {{ _loginService.userLogged() || 'Departamento de Arancelamiento' }}</p>
+        </div>
+
+        <div class="totales-card">
+          <div class="total-row">
+            <span class="total-label">Total Honorarios:</span>
+            <span class="total-amount">${{ totalHonorarios | number:'1.2-2' }}</span>
+          </div>
+
+          <div class="total-row">
+            <span class="total-label">Total Gastos:</span>
+            <span class="total-amount">${{ totalGastos | number:'1.2-2' }}</span>
+          </div>
+
+          <div class="total-row" *ngIf="totalMedicacion > 0">
+            <span class="total-label">Total Medicación:</span>
+            <span class="total-amount">${{ totalMedicacion | number:'1.2-2' }}</span>
+          </div>
+
+          <div class="recargo-nota" *ngIf="porcentajeRecargo > 0">
+            Incluye recargo {{ tipoPaciente }} (+{{ porcentajeRecargo }}%) · Base: ${{ subtotalGeneral | number:'1.2-2' }} · Recargo: +${{ totalRecargo | number:'1.2-2' }}
+          </div>
+
+          <div class="total-row grand-total-row">
+            <span class="grand-total-label">TOTAL GENERAL:</span>
+            <span class="grand-total-amount">${{ totalACobrar | number:'1.2-2' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Firmas impresión -->
+      <div class="firmas-section print-only">
+        <div class="firma-block">
+          <div class="firma-line"></div>
+          <span>Departamento de Arancelamiento · HDLH</span>
+        </div>
+        <div class="firma-block">
+          <div class="firma-line"></div>
+          <span>Firma y Aclaración Paciente / Solicitante</span>
+        </div>
+      </div>
+
+      <!-- Footer acciones -->
+      <div class="comprobante-footer-actions no-print">
+        <div class="footer-actions-left">
+          <button type="button" class="btn-action-lg btn-clear" (click)="nuevoComprobante()">
+            <span>🔄</span> Limpiar / Nuevo
+          </button>
+          <button
+            *ngIf="numeroComprobanteActual && numeroComprobanteActual !== 'NUEVO'"
+            type="button"
+            class="btn-action-lg btn-delete-current"
+            (click)="solicitarEliminarComprobanteActual()"
+            title="Eliminar este comprobante con contraseña">
+            <span>🗑️</span> Eliminar
+          </button>
+        </div>
+
+        <div class="footer-actions-right">
+          <button type="button" class="btn-action-lg btn-print" (click)="imprimirComprobante()">
+            <span>🖨️</span> Imprimir {{ tipoDocumento }}
+          </button>
+          <button type="button" class="btn-action-lg btn-save" (click)="guardarComprobante()" [disabled]="guardando">
+            <span>💾</span> {{ guardando ? 'Guardando...' : 'Guardar ' + tipoDocumento }}
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VISTA 3: GESTIÓN DEL NOMENCLADOR -->
+  <!-- ======================================================== -->
+  <section class="gestion-nomenclador-section no-print" *ngIf="vistaActual === 'nomenclador'">
+    <div class="view-header-bar">
+      <button type="button" class="btn-back-menu" (click)="cambiarVista('inicio')">
+        ← Volver al Menú Principal
+      </button>
+      <div class="view-header-actions">
+        <button type="button" class="btn-sub-action" (click)="cambiarVista('facturador')">
+          🧾 Ir a Hacer Presupuesto / Cobro
+        </button>
+      </div>
+    </div>
+
+    <div class="nom-mgmt-card">
+      <div class="nom-mgmt-header">
+        <div>
+          <h2 class="section-h2">📚 Gestión del Nomenclador y Aranceles</h2>
+          <span class="section-sub">Administración completa de prácticas médicas, bioquímicas y quirúrgicas</span>
+        </div>
+        <div>
+          <button type="button" class="btn-add-nom-main" (click)="abrirModalNuevaPrestacion()">
+            ➕ Dar de Alta Nueva Práctica
+          </button>
+        </div>
+      </div>
+
+      <div class="nom-search-toolbar">
+        <input
+          type="text"
+          [(ngModel)]="filtroGestionNom"
+          (ngModelChange)="onFiltroGestionChange()"
+          placeholder="Buscar por código (ej: 42.01.01, MS.01.01) o descripción..."
+          class="form-control nom-search-input">
+        <span class="nom-count-pill">
+          {{ nomencladorGestionFiltrado.length }} resultados · Pág. {{ paginaGestion }} / {{ totalPaginasGestion }}
+        </span>
+      </div>
+
+      <div class="table-responsive-box">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width: 110px;">Código</th>
+              <th>Descripción</th>
+              <th style="width: 120px; text-align: right;">Honorarios</th>
+              <th style="width: 120px; text-align: right;">Gastos</th>
+              <th style="width: 120px; text-align: right;">Medicación</th>
+              <th style="width: 130px; text-align: right;">Total Base ($)</th>
+              <th style="width: 170px; text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of nomencladorGestionPaginado">
+              <td><span class="code-pill">{{ p.codigo }}</span></td>
+              <td><b>{{ p.descripcion }}</b></td>
+              <td style="text-align: right;">${{ p.honorarios | number:'1.2-2' }}</td>
+              <td style="text-align: right;">${{ p.gastos | number:'1.2-2' }}</td>
+              <td style="text-align: right;">${{ p.medicacion | number:'1.2-2' }}</td>
+              <td style="text-align: right; font-weight: 800; color: #28a745;">
+                ${{ p.total | number:'1.2-2' }}
+              </td>
+              <td style="text-align: center; white-space: nowrap;">
+                <button type="button" class="btn-mini-edit" (click)="abrirModalEditarPrestacion(p)">
+                  ✏️ Editar
+                </button>
+                <button type="button" class="btn-mini-delete" (click)="eliminarPrestacion(p)" style="margin-left: 0.4rem;">
+                  🗑️ Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="nomencladorGestionPaginado.length === 0">
+              <td colspan="7" style="text-align: center; padding: 2rem; color: #777;">
+                No se encontraron prácticas con ese criterio de búsqueda.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar" *ngIf="totalPaginasGestion > 1">
+        <button type="button" class="btn-page" [disabled]="paginaGestion <= 1" (click)="paginaGestion = paginaGestion - 1">
+          ← Anterior
+        </button>
+        <span class="page-info">Página {{ paginaGestion }} de {{ totalPaginasGestion }}</span>
+        <button type="button" class="btn-page" [disabled]="paginaGestion >= totalPaginasGestion" (click)="paginaGestion = paginaGestion + 1">
+          Siguiente →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+  <!-- MODALES GLOBALES -->
+  <!-- ======================================================== -->
+
+  <!-- Modal Nomenclador Completo -->
+  <div class="modal-backdrop" *ngIf="mostrarCatalogoModal" (click)="toggleCatalogoModal()">
+    <div class="modal-box modal-box-lg" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Nomenclador Oficial - Arancelamiento</h2>
+          <span class="modal-subtitle">Seleccione una práctica para agregar al presupuesto o comprobante</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="toggleCatalogoModal()">✕</button>
+      </div>
+
+      <div class="modal-filter-bar">
+        <input
+          type="text"
+          [(ngModel)]="filtroCatalogo"
+          (ngModelChange)="onFiltroCatalogoChange()"
+          placeholder="Buscar por código o descripción (ej: 42.01.01, Ecografía, Consulta, Cesárea)..."
+          class="form-control">
+        <span class="filter-count">
+          {{ nomencladorFiltradoModal.length }} prácticas · Pág. {{ paginaCatalogo }} / {{ totalPaginasCatalogo }}
+        </span>
+      </div>
+
+      <div class="modal-table-container">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th style="width: 110px;">Código</th>
+              <th>Descripción</th>
+              <th style="width: 120px; text-align: right;">Honorarios</th>
+              <th style="width: 120px; text-align: right;">Gastos</th>
+              <th style="width: 130px; text-align: right;">Total Base</th>
+              <th style="width: 110px; text-align: center;">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let p of nomencladorPaginadoModal">
+              <td><span class="code-pill">{{ p.codigo }}</span></td>
+              <td>{{ p.descripcion }}</td>
+              <td style="text-align: right;">${{ p.honorarios | number:'1.2-2' }}</td>
+              <td style="text-align: right;">${{ p.gastos | number:'1.2-2' }}</td>
+              <td style="text-align: right; font-weight: 700;">${{ p.total | number:'1.2-2' }}</td>
+              <td style="text-align: center;">
+                <button type="button" class="btn-mini-add" (click)="agregarDesdeCatalogo(p)">
+                  + Agregar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-foot modal-foot-between">
+        <div class="pagination-bar" *ngIf="totalPaginasCatalogo > 1" style="margin: 0;">
+          <button type="button" class="btn-page" [disabled]="paginaCatalogo <= 1" (click)="paginaCatalogo = paginaCatalogo - 1">
+            ← Anterior
+          </button>
+          <span class="page-info">Pág. {{ paginaCatalogo }} / {{ totalPaginasCatalogo }}</span>
+          <button type="button" class="btn-page" [disabled]="paginaCatalogo >= totalPaginasCatalogo" (click)="paginaCatalogo = paginaCatalogo + 1">
+            Siguiente →
+          </button>
+        </div>
+        <button type="button" class="btn-action btn-open-cat" (click)="toggleCatalogoModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Historial -->
+  <div class="modal-backdrop" *ngIf="mostrarHistorial" (click)="toggleHistorial()">
+    <div class="modal-box modal-box-lg" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Historial de Presupuestos y Comprobantes</h2>
+          <span class="modal-subtitle">Consulte, recargue para imprimir o elimine registros anteriores</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="toggleHistorial()">✕</button>
+      </div>
+
+      <div class="modal-filter-bar modal-filter-grid">
+        <input
+          type="text"
+          [(ngModel)]="filtroHistorial"
+          (keyup.enter)="cargarHistorial()"
+          placeholder="Buscar por paciente, DNI, N.° comprobante o empresa..."
+          class="form-control">
+        <select [(ngModel)]="tipoDocFiltroHistorial" (change)="cargarHistorial()" class="form-control" style="max-width: 180px;">
+          <option value="">Todos los tipos</option>
+          <option value="Presupuesto">Presupuesto</option>
+          <option value="Comprobante de Cobro">Comprobante de Cobro</option>
+        </select>
+        <input
+          type="date"
+          [(ngModel)]="fechaFiltroHistorial"
+          (change)="cargarHistorial()"
+          class="form-control"
+          style="max-width: 170px;">
+        <button type="button" class="btn-action btn-open-cat" (click)="cargarHistorial()">Buscar</button>
+      </div>
+
+      <div class="modal-table-container">
+        <div *ngIf="comprobantesHistorial.length === 0" class="empty-state">
+          No se encontraron registros para este criterio de búsqueda.
+        </div>
+
+        <table class="modal-table" *ngIf="comprobantesHistorial.length > 0">
+          <thead>
+            <tr>
+              <th>N.°</th>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Paciente</th>
+              <th>DNI</th>
+              <th>Modalidad</th>
+              <th style="text-align: right;">Total ($)</th>
+              <th style="text-align: center; min-width: 190px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let comp of comprobantesHistorial">
+              <td><b>{{ comp.numeroComprobante || 'S/N' }}</b></td>
+              <td>{{ comp.tipoDocumento || 'Presupuesto' }}</td>
+              <td>{{ comp.fecha | date:'dd/MM/yyyy' }}</td>
+              <td>{{ comp.paciente }}</td>
+              <td>{{ comp.dni }}</td>
+              <td>
+                <span class="badge-mini">{{ comp.tipoPaciente }} (+{{ comp.porcentajeRecargo }}%)</span>
+              </td>
+              <td style="text-align: right; font-weight: 800; color: var(--azul);">
+                ${{ comp.totalACobrar | number:'1.2-2' }}
+              </td>
+              <td style="text-align: center;">
+                <button type="button" class="btn-mini-add" (click)="cargarComprobanteEnPantalla(comp)">
+                  Cargar / Ver
+                </button>
+                <button
+                  type="button"
+                  class="btn-mini-delete"
+                  (click)="solicitarEliminarComprobante(comp, $event)"
+                  style="margin-left: 0.4rem;">
+                  🗑️ Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-open-cat" (click)="toggleHistorial()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Eliminar con Contraseña -->
+  <div class="modal-backdrop modal-backdrop-eliminar" *ngIf="mostrarModalEliminar" (click)="cerrarModalEliminar()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+      <div class="modal-head modal-head-danger">
+        <div>
+          <h2 class="modal-title" style="color: #dc3545;">🗑️ Eliminar Registro</h2>
+          <span class="modal-subtitle">Se requiere contraseña de autorización</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="cerrarModalEliminar()">✕</button>
+      </div>
+
+      <div class="modal-body-content" *ngIf="comprobanteAEliminar">
+        <div class="delete-info-alert">
+          <div><b>N.°:</b> {{ comprobanteAEliminar.numeroComprobante || 'S/N' }} ({{ comprobanteAEliminar.tipoDocumento }})</div>
+          <div><b>Paciente:</b> {{ comprobanteAEliminar.paciente }} (DNI: {{ comprobanteAEliminar.dni }})</div>
+          <div><b>Total:</b> ${{ comprobanteAEliminar.totalACobrar | number:'1.2-2' }}</div>
+          <small style="color: #dc3545; display: block; margin-top: 0.5rem; font-weight: 600;">
+            ⚠️ Esta acción es permanente. Ingrese su contraseña o clave maestra para confirmar:
+          </small>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <label style="font-weight: 700; color: #333; display: block; margin-bottom: 0.4rem; font-size: 14px;">
+            Contraseña de Autorización:
+          </label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input
+              [type]="mostrarPassEliminar ? 'text' : 'password'"
+              [(ngModel)]="passwordEliminar"
+              (keyup.enter)="confirmarEliminarComprobante()"
+              placeholder="Ingrese contraseña..."
+              class="form-control"
+              style="flex: 1;"
+              autofocus>
+            <button type="button" class="btn-toggle-eye" (click)="toggleMostrarPassEliminar()">
+              {{ mostrarPassEliminar ? '🙈' : '👁️' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-cancel" (click)="cerrarModalEliminar()">Cancelar</button>
+        <button type="button" class="btn-action btn-confirm-delete" (click)="confirmarEliminarComprobante()" [disabled]="eliminandoComprobante">
+          {{ eliminandoComprobante ? 'Eliminando...' : 'Confirmar Eliminación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Alta / Edición de Práctica -->
+  <div class="modal-backdrop modal-backdrop-med" *ngIf="mostrarModalPrestacion" (click)="cerrarModalPrestacion()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">{{ modoEdicionPrestacion ? '✏️ Modificar Práctica' : '➕ Nueva Práctica' }}</h2>
+          <span class="modal-subtitle">Actualice valores del nomenclador oficial</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="cerrarModalPrestacion()">✕</button>
+      </div>
+
+      <div class="modal-body-content">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-bottom: 0.9rem;">
+          <div>
+            <label class="modal-label">Ítem #</label>
+            <input type="number" [(ngModel)]="prestacionSeleccionada.item" class="form-control">
+          </div>
+          <div>
+            <label class="modal-label">Código</label>
+            <input type="text" [(ngModel)]="prestacionSeleccionada.codigo" placeholder="Ej: 42.01.01" class="form-control">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 0.9rem;">
+          <label class="modal-label">Descripción de la Práctica</label>
+          <input type="text" [(ngModel)]="prestacionSeleccionada.descripcion" placeholder="Descripción..." class="form-control">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.6rem; margin-bottom: 0.9rem;">
+          <div>
+            <label class="modal-label">Honorarios ($)</label>
+            <input type="number" step="0.01" [(ngModel)]="prestacionSeleccionada.honorarios" (ngModelChange)="recalcularTotalModal()" class="form-control">
+          </div>
+          <div>
+            <label class="modal-label">Gastos ($)</label>
+            <input type="number" step="0.01" [(ngModel)]="prestacionSeleccionada.gastos" (ngModelChange)="recalcularTotalModal()" class="form-control">
+          </div>
+          <div>
+            <label class="modal-label">Medicación ($)</label>
+            <input type="number" step="0.01" [(ngModel)]="prestacionSeleccionada.medicacion" (ngModelChange)="recalcularTotalModal()" class="form-control">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 0.5rem;">
+          <label class="modal-label">Total Base Nomenclador ($)</label>
+          <input type="number" step="0.01" [(ngModel)]="prestacionSeleccionada.total" class="form-control" style="font-weight: 800; color: var(--azul);">
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-cancel" (click)="cerrarModalPrestacion()">Cancelar</button>
+        <button type="button" class="btn-action btn-save" (click)="guardarPrestacion()" [disabled]="guardandoPrestacion">
+          {{ guardandoPrestacion ? 'Guardando...' : (modoEdicionPrestacion ? 'Actualizar Práctica' : 'Crear Práctica') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,32 @@
+<app-admin-nav/>
+<div class="admin-page">
+    <div  class="flex-row">
+        <h1 *ngIf="accion=='agregar'">Alta de Nuevo Médico</h1>
+        <h1 *ngIf="accion=='editar'">Modificar Médico</h1>
+        <button class="option-pill small-button" [routerLink]="accion ==='agregar'? '/admin':'/admin/medico-list' ">Volver</button>
+    </div>
+    <form action="#" method="post" class="form" [formGroup]="medicoForm" (ngSubmit)="accion === 'agregar' ? agregarMedico() : editarMedico()">
+        <label for="legajo">Matricula <small style="color: var(--celeste);">Sólo números</small></label>
+        <input [readonly]="accion === 'editar'" type="number" formControlName="legajo" name="legajo" id="legajo" inputmode="numeric">
+        <label for="apellido">Apellido</label>
+        <input type="text" formControlName="apellido" name="apellido" id="apellido">
+        <label for="nombres">Nombres</label>
+        <input type="text" formControlName="nombre" name="nombres" id="nombres">
+        <label for="especialidad">Especialidad</label>
+        <select name="especialidad" id="especialidad"  formControlName="especialidad">
+            <option value="{{especialidad._id}}" *ngFor="let especialidad of _especialidadService.especialidades" > {{especialidad.nombreEsp}} </option>
+        </select>
+        <div *ngIf="accion=='editar'">
+        <label for="disponibles">Turnos Disponibles</label>
+        <input type="number" formControlName="disponibles" name="disponibles" id="disponibles">
+    </div>
+        <div class="flex-row">
+            <button *ngIf="accion=='agregar'" type="submit" class="option-pill blue-button">
+                + Dar de Alta
+            </button>
+            <button *ngIf="accion=='editar'"  class="option-pill blue-button">
+                + Modificar
+            </button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,148 @@
+<app-admin-nav />
+
+<div class="admin-page">
+
+	<div class="flex-row turnos-page">
+
+		<!--Zona de acciones-->
+		<div class="flex-column date-actions">
+			<div class="section flex-column">
+				<span class="section-title">Acciones</span>
+				<button class="option-pill small-button action-element" (click)="getBloqueados()">Mostrar
+					Bloqueados</button>
+				<div *ngIf="_loginService.rolLogged()=='admin'" class="flex-column">
+					<button class="option-pill small-button action-element" (click)="getUsuarios()">Mostrar Usuarios</button>
+					<button class="option-pill small-button action-element" (click)="getSoloPacientes()">Mostrar
+						Pacientes</button>
+					<button class="option-pill small-button blue-button action-element" (click)="getPacientes()">Mostrar
+						Todo</button>
+				</div>
+			</div>
+			<form class="flex-column section" [formGroup]='busquedaForm' (ngSubmit)="busqueda()" action="#"
+				method="get">
+				<span class="section-title">Búsqueda</span>
+				<input formControlName="busqueda" type="text" name="usuario-query" id="usuario-query"
+					placeholder="Buscar...">
+				<button class="option-pill action-element" type="submit">Buscar</button>
+			</form>
+		</div>
+
+
+		<div class="flex-column turnos">
+			<!--Título-->
+			<div class="flex-row">
+				<h1>Lista de Usuarios</h1>
+				<button class="option-pill small-button"
+					[routerLink]="_loginService.rolLogged()=='admin' ? '/admin' : '/secretaria'">
+					Volver al Inicio
+				</button>
+			</div>
+
+			<div class="element-list">
+				<div class="scroll-table">
+					<table>
+						<tr>
+							<th>Nombre</th>
+							<th>Teléfono</th>
+							<th>Email</th>
+							<th>DNI</th>
+							<th>Strikes</th>
+							<th *ngIf="_loginService.rolLogged()=='admin'">Rol</th>
+							<th>Acciones</th>
+
+						</tr>
+						<tr *ngFor="let paciente of _pacienteService.pacientes">
+							<td>{{ paciente.nombre }}</td>
+							<td>{{ paciente.telefono }}</td>
+							<td>{{ paciente.email || 'N/A' }}</td>
+							<td>{{ paciente.dni }}</td>
+							<td>{{ paciente.strikes }}</td>
+							<td *ngIf="_loginService.rolLogged()=='admin'">{{ paciente.rol }}</td>
+							<td class="actions-cell">
+								<div class="flex-column buttons-container">
+									<button [routerLink]="['/usuario-form', paciente._id]" class="option-pill small-button action-element" style="background-color: var(--amarillo); border: none; cursor: pointer;" title="Editar datos">
+										<span class="material-symbols-rounded">edit</span>
+									</button>
+									<button *ngIf="_loginService.rolLogged()=='admin' && paciente.rol!='paciente'"
+										class="option-pill small-button action-element"
+										style="background-color: var(--azul); color: white; border: none; cursor: pointer;"
+										title="Cambiar contraseña de usuario con rol especial"
+										(click)="abrirModalPassword(paciente)">
+										<span class="material-symbols-rounded">key</span>
+									</button>
+									<button *ngIf="paciente.rol=='paciente' && paciente.strikes>=3"
+										class="option-pill yellow-button action-element"
+										(click)="desbloquearPaciente(paciente._id)">
+										<span class="material-symbols-rounded">lock_open_right</span>
+									</button>
+									<button *ngIf="paciente.rol=='paciente' && paciente.strikes<3"
+										class="option-pill red-button action-element"
+										(click)="bloquearPaciente(paciente._id)">
+										<span class="material-symbols-rounded">lock</span>
+									</button>
+									<button class="option-pill red-button action-element"
+										(click)="confirmarEliminarPaciente(paciente._id)">										
+										<span class="material-symbols-rounded">delete</span>
+									</button>
+								</div>
+							</td>
+						</tr>
+					</table>
+				</div>
+			</div>
+		</div>
+
+	</div>
+
+	<!-- Modal para cambiar contraseña de usuario con rol especial desde admin -->
+	<div *ngIf="mostrarModalPassword" class="modal-admin-pass-backdrop" (click)="cerrarModalPassword()">
+	  <div class="modal-admin-pass-card" (click)="$event.stopPropagation()">
+	    <div class="modal-pass-header">
+	      <h2 class="modal-pass-title">
+	        🔐 Cambiar Contraseña
+	      </h2>
+	      <button type="button" class="btn-close-pass-modal" (click)="cerrarModalPassword()" title="Cerrar ventana">✕</button>
+	    </div>
+
+	    <div *ngIf="usuarioParaPassword" class="user-info-banner">
+	      <div><b>Usuario:</b> {{ usuarioParaPassword.nombre }}</div>
+	      <div><b>Rol:</b> <span style="text-transform: uppercase; font-weight: 700; color: var(--azul);">{{ usuarioParaPassword.rol }}</span> | <b>DNI:</b> {{ usuarioParaPassword.dni }}</div>
+	    </div>
+
+	    <div class="modal-form-group">
+	      <label>Nueva Contraseña</label>
+	      <div class="pass-input-wrapper">
+	        <input [type]="mostrarPassAdmin ? 'text' : 'password'" 
+	               [(ngModel)]="nuevaPassAdmin" 
+	               (keyup.enter)="guardarPasswordAdmin()"
+	               placeholder="Ingrese la nueva contraseña...">
+	        <button type="button" class="btn-eye-toggle" (click)="toggleMostrarPassAdmin()" title="Mostrar u ocultar contraseña">
+	          {{ mostrarPassAdmin ? '🙈' : '👁️' }}
+	        </button>
+	      </div>
+	    </div>
+
+	    <div class="modal-form-group">
+	      <label>Confirmar Nueva Contraseña</label>
+	      <div class="pass-input-wrapper">
+	        <input [type]="mostrarPassAdmin ? 'text' : 'password'" 
+	               [(ngModel)]="confirmarPassAdmin" 
+	               (keyup.enter)="guardarPasswordAdmin()"
+	               placeholder="Repita la nueva contraseña...">
+	        <button type="button" class="btn-eye-toggle" (click)="toggleMostrarPassAdmin()" title="Mostrar u ocultar contraseña">
+	          {{ mostrarPassAdmin ? '🙈' : '👁️' }}
+	        </button>
+	      </div>
+	    </div>
+
+	    <div class="modal-pass-actions">
+	      <button type="button" class="btn-cancel-pass" (click)="cerrarModalPassword()">
+	        Cancelar
+	      </button>
+	      <button type="button" class="btn-save-pass" (click)="guardarPasswordAdmin()" [disabled]="guardandoPassAdmin">
+	        {{ guardandoPassAdmin ? 'Guardando...' : 'Guardar Contraseña' }}
+	      </button>
+	    </div>
+	  </div>
+	</div>
+</div>

@@ -1,0 +1,28 @@
+<app-nav></app-nav>
+<div id="main-page">
+    <section class="hero-section">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <h1>El Mundo de<br/>las Placas</h1>
+            <p class="hero-subtitle">Placas de melamina, MDF, aglomerado y cortes a medida con terminación profesional para tus proyectos.</p>
+            <a [routerLink]="_loginService.userLoggedIn() ? ((_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin') ? '/taller' : '/especialidades') : '/login'" class="cta-button">
+              {{ _loginService.userLoggedIn() ? 'Ir al Tablero de Pedidos' : 'Ingresar al Sistema' }}
+            </a>
+        </div>
+        <div class="hero-carousel-container">
+            <app-carousel/>
+        </div>
+    </section>
+
+    <section class="services-section">
+        <div class="services-header">
+            <h2>Portal de Pedidos y Autogestión</h2>
+            <div class="separator"></div>
+            <p class="services-description">Armá tus pedidos de placas, consultá el estado de tus cortes y administrá tu cuenta desde un solo lugar.</p>
+        </div>
+        
+        <div class="autogestion-wrapper">
+            <app-autogestion/>
+        </div>
+    </section>
+</div>

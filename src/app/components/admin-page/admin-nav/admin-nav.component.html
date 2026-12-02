@@ -1,0 +1,19 @@
+<nav>    
+    <div class="widescreen-nav flex-row">
+        <div class="logo">
+            <img src="logos/logo-lg-transp.png" alt="Logo del Hospital Distrital Las Heras" class="logo">
+        </div>
+        <div class="nav-items-list flex-row">
+            <div class="logged-user-info nav-item">
+                <span style="margin-right: 1rem;">Sesión iniciada como: </span>
+                <span class="usertype">{{_loginService.rolLogged()}} </span>
+                <span class="username">{{_loginService.userLogged()}}</span>
+            </div>
+            <button class="nav-item modo-paciente-button" routerLink="/" title="Acceder al sistema como paciente para sacar turnos o ver mis turnos">
+                👤 Modo Paciente
+            </button>
+            <button class="nav-item logout-button" routerLink="/login" (click)="logout()">Cerrar Sesión</button>
+                
+        </div>
+    </div>
+</nav>

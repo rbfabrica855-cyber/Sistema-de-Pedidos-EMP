@@ -1,0 +1,117 @@
+h1{
+    padding: 2rem;
+
+    font-size: 3.2rem;
+    text-align: center;
+    color: #f8fafc;
+}
+
+h2{
+    font-size: 36px;
+    font-weight: 800;
+    text-align: center;
+    color: #f8fafc;
+}
+
+span{
+    padding: 0 1rem;
+
+    font-size: 18px;
+    text-align:center;
+    color: #cbd5e1;
+}
+
+.autogestion{
+    padding: 0 0 2rem;
+    
+    background-position: center;
+    background-size: cover;
+}
+
+.autogestion-options{
+    margin: 3rem auto;
+    padding: 2rem 0;    
+    max-width: 1200px;
+
+    border-radius: 20px;
+    background-color: var(--fondoCard);
+    border: 1px solid var(--bordeOscuro);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.title{
+    width: 100%;
+    margin: 0.8rem 0;
+    padding: 0 1rem;
+    gap: 1rem;
+}
+
+.options{
+    padding: 1rem 2rem;
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+
+}
+
+@media(min-width: 768px) {
+    h1{
+        padding: 3rem 1rem;
+    }   
+
+    .options{
+        padding:2rem 8rem;
+    }
+}
+
+@media(min-width: 1280px) {
+    h1{
+        padding: 5rem 2rem;
+        font-size: 54px;
+    }
+
+    app-option-card{
+        width: calc(50% - 2rem);
+        max-width: none;
+    }
+
+    .options{
+        padding: 2rem 3rem;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: stretch;
+        gap: 2rem;
+    }
+}
+
+@media(min-width: 1600px){
+    .autogestion-options{
+        max-width: 1520px;
+    }
+
+    app-option-card{
+        width: calc(50% - 3rem);
+    }
+
+    .options{
+        padding: 3rem 6rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4rem;
+    }
+}
+
+@media(min-width: 1800px){
+    app-option-card{
+        width: calc(50% - 3rem);
+    }
+
+    .options{
+        padding: 3rem 8rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4rem;
+    }
+}

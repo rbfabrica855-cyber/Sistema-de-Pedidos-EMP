@@ -1,0 +1,110 @@
+<app-nav></app-nav>
+
+<div class="seg-container">
+  <header class="seg-header">
+    <div>
+      <h1>Seguimiento de Pedidos para Clientes</h1>
+      <p>Consultá en vivo si tus placas ya están cortadas, si tienen los cantos pegados y si están listas para retirar.</p>
+    </div>
+    <button class="btn-refrescar" (click)="consultar()">
+      <span class="material-symbols-rounded">refresh</span>
+      Actualizar
+    </button>
+  </header>
+
+  <section class="seg-filtros">
+    <div class="search-wrap">
+      <input
+        type="text"
+        [(ngModel)]="busqueda"
+        (keyup.enter)="consultar()"
+        placeholder="Buscá por tu nombre, apellido, material o N° de pedido (ej: PED-0001)"
+      />
+      <button class="btn-buscar" (click)="consultar()">Buscar</button>
+    </div>
+
+    <div class="estado-tabs">
+      @for (est of ['Todos', 'En taller', 'Listo para retirar', 'Entregado']; track est) {
+        <button
+          class="tab-pill"
+          [class.activo]="filtroEntrega === est"
+          (click)="setFiltroEntrega(est)"
+        >
+          {{ est }}
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (cargando) {
+    <div class="seg-vacio">Consultando pedidos...</div>
+  } @else if (gruposPorDia.length === 0) {
+    <div class="seg-vacio">
+      <p>No encontramos pedidos que coincidan con tu búsqueda.</p>
+    </div>
+  } @else {
+    <div class="seg-dias">
+      @for (grupo of gruposPorDia; track grupo.fecha) {
+        <section class="seg-dia-bloque">
+          <div class="seg-dia-header">
+            <span class="material-symbols-rounded">calendar_today</span>
+            <strong>Día {{ grupo.fecha }}</strong>
+            <span class="seg-dia-count">{{ grupo.pedidos.length }} pedido(s)</span>
+          </div>
+
+          <div class="seg-grid">
+            @for (p of grupo.pedidos; track p._id) {
+              <article class="seg-card" [class.listo-retirar]="p.estadoEntrega === 'Listo para retirar'">
+                <div class="seg-card-top">
+                  <span class="seg-num">{{ p.numeroPedido }}</span>
+                  <span class="seg-entrega" [class.retiro]="p.estadoEntrega === 'Listo para retirar'" [class.entregado]="p.estadoEntrega === 'Entregado'">
+                    {{ p.estadoEntrega }}
+                  </span>
+                </div>
+
+                <h2 class="seg-cliente">{{ p.cliente }}</h2>
+                <p class="seg-material">{{ p.material }}</p>
+                <p class="seg-meta">
+                  {{ p.cantidadPlacas }} placa(s) · Taller: <strong>{{ p.sucursal }}</strong>
+                  @if (p.fechaPedido) { · {{ p.fechaPedido }} }
+                </p>
+
+                <div class="pasos-track">
+                  <div class="paso-item" [class.done]="p.estadoCortes === 'Listo'" [class.working]="p.estadoCortes === 'En corte'">
+                    <span class="paso-ico material-symbols-rounded">
+                      {{ p.estadoCortes === 'Listo' ? 'check_circle' : 'carpenter' }}
+                    </span>
+                    <div>
+                      <small>Cortes</small>
+                      <strong>{{ p.estadoCortes }}</strong>
+                    </div>
+                  </div>
+
+                  <div class="paso-item" [class.done]="p.estadoCantos === 'Listo' || p.estadoCantos === 'No lleva'" [class.working]="p.estadoCantos === 'En pegado'">
+                    <span class="paso-ico material-symbols-rounded">
+                      {{ (p.estadoCantos === 'Listo' || p.estadoCantos === 'No lleva') ? 'check_circle' : 'format_paint' }}
+                    </span>
+                    <div>
+                      <small>Pegado de Cantos</small>
+                      <strong>{{ p.estadoCantos }}</strong>
+                    </div>
+                  </div>
+
+                  <div class="paso-item" [class.done]="p.estadoEntrega === 'Listo para retirar' || p.estadoEntrega === 'Entregado'">
+                    <span class="paso-ico material-symbols-rounded">
+                      {{ (p.estadoEntrega === 'Listo para retirar' || p.estadoEntrega === 'Entregado') ? 'verified' : 'schedule' }}
+                    </span>
+                    <div>
+                      <small>Estado Final</small>
+                      <strong>{{ p.estadoEntrega }}</strong>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+</div>

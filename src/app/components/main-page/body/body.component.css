@@ -1,0 +1,159 @@
+:host {
+    display: block;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Hero Section */
+.hero-section {
+    position: relative;
+    width: 100%;
+    height: 85vh;
+    min-height: 600px;
+    overflow: hidden;
+    background-color: #000;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to right, rgba(11, 22, 44, 0.88) 0%, rgba(19, 35, 66, 0.45) 100%);
+    z-index: 10;
+    pointer-events: none;
+}
+
+.hero-content {
+    position: absolute;
+    top: 50%;
+    left: 10%;
+    transform: translateY(-50%);
+    z-index: 20;
+    color: white;
+    max-width: 600px;
+    animation: fadeIn 1s ease-out;
+}
+
+.hero-content h1 {
+    font-size: 3.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    color: white !important;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    line-height: 1.6;
+    margin-bottom: 2.5rem;
+    color: white !important;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    opacity: 0.9;
+}
+
+.cta-button {
+    display: inline-block;
+    padding: 1rem 2.5rem;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #0f1f3d;
+    background-color: #fff;
+    border-radius: 50px;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transition: all 0.3s ease;
+}
+
+.cta-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    background-color: var(--celeste, #d49b4b);
+    color: #0f172a;
+}
+
+.hero-carousel-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+/* Make sure the carousel fills the hero */
+.hero-carousel-container ::ng-deep app-carousel {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hero-carousel-container ::ng-deep .carrusel, 
+.hero-carousel-container ::ng-deep .slide {
+    height: 100% !important;
+    width: 100% !important;
+    object-fit: cover;
+}
+
+/* Services Section */
+.services-section {
+    padding: 6rem 2rem;
+    background-color: var(--fondo);
+}
+
+.services-header {
+    text-align: center;
+    max-width: 800px;
+    margin: 0 auto 4rem;
+}
+
+.services-header h2 {
+    font-size: 2.5rem;
+    color: #f8fafc;
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+}
+
+.separator {
+    margin: 0 auto 2rem;
+    width: 80px;
+    border-bottom: 6px solid var(--celeste, #d49b4b);
+    border-radius: 10px;
+}
+
+.services-description {
+    font-size: 1.1rem;
+    color: #cbd5e1;
+    line-height: 1.6;
+}
+
+.autogestion-wrapper {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Responsive */
+@media(max-width: 768px) {
+    .hero-content {
+        left: 5%;
+        right: 5%;
+        text-align: center;
+    }
+    .hero-content h1 {
+        font-size: 2.5rem;
+    }
+    .services-section {
+        padding: 4rem 1rem;
+    }
+    .services-header h2 {
+        font-size: 2rem;
+    }
+}

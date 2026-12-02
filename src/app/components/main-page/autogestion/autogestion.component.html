@@ -1,0 +1,45 @@
+<div class="autogestion">
+       
+    <h1 *ngIf="_loginService.userLoggedIn()">Bienvenido, {{_loginService.userLogged()}}</h1>
+    
+    <div class="autogestion-options">
+       
+        <div class="title flex-column">
+            <h2>AUTOGESTIÓN DE PEDIDOS</h2>
+            <span *ngIf="_loginService.userLoggedIn()">Aquí podés armar tus pedidos de placas, seguir tus cortes y actualizar tu cuenta.</span>
+            <span style="color:var(--rojo)" *ngIf="!_loginService.userLoggedIn()">Primero debe iniciar sesión antes de usar alguna opción.</span>
+        </div>
+        
+        <div class="options">
+            <app-option-card
+                icono="upload_file"
+                [accion]="(_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin') ? '/pasaje-pedidos' : '/login'"
+                titulo="Pasar Pedidos"
+                descripcion="Importá las carpetas de Lepton (.xml + .emf) sin errores ni pedidos olvidados."
+                color="#1e7e4f"
+            ></app-option-card>
+            <app-option-card
+                icono="inventory_2"
+                [accion]="(_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin') ? '/taller' : '/seguimiento'"
+                titulo="Seguimiento y Taller"
+                descripcion="Consultá el estado de los cortes, pegado de cantos, descarga de carpetas y etiquetas."
+                color="#1d4ed8"
+            ></app-option-card>
+            <app-option-card
+                icono="person"
+                [accion]="'/mi-perfil'"
+                titulo="Mi Perfil"
+                descripcion="Ver tus datos de usuario, sucursal asignada y modificar tu correo electrónico."
+                color="#b45309"
+            ></app-option-card>
+            <app-option-card
+                icono="password_2"
+                [accion]="'/cambiar-password'"
+                titulo="Cambiar Contraseña"
+                descripcion="Hacé clic aquí para actualizar tu contraseña actual de acceso."
+                color="#be123c"
+            ></app-option-card>
+        </div>
+    </div>
+    
+</div>

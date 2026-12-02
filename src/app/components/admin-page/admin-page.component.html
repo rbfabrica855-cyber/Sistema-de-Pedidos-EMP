@@ -1,0 +1,120 @@
+<app-admin-nav/>
+<div class="admin-page">
+
+    <div class="title-container">
+        <h2 class="menu-title-qr" *ngIf="loading">Cargando el código QR, por favor espere...</h2>
+        <img src="rings.svg" *ngIf="loading" alt="Cargando..." class="loading-icon" style="width: 300px; height: auto;"/>
+    
+        <h2 class="menu-title-qr" *ngIf="!loading && qrCodeUrl">Por favor escanee el código QR desde su WhatsApp</h2>
+        <img *ngIf="!loading && qrCodeUrl" [src]="qrCodeUrl" alt="QR Code" style="width: 500px; height: auto;"/>
+    </div>
+    
+
+    <div class="title-container">
+        <h1>Administración</h1>
+        <span>Se recomienda el uso de una <b>computadora</b>.</span>            
+    </div>
+
+    <div class="flex-row menus">
+        <div class="menu-box">
+            <h2 class="menu-title">Médicos</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/admin/medico-list">
+                    <span><b>Gestión de Médicos</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/medico-form">
+                    <span><b>Dar de alta un Nuevo Médico</b></span>
+                </button>
+            </div>
+        </div>        
+        <div class="menu-box">
+            <h2 class="menu-title">Usuarios</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/usuario-list">
+                    <span><b>Gestión de Usuarios</b></span>
+                </button>
+                <button class="option-pill" routerLink="/registro">
+                    <span><b>Dar de alta un Nuevo Usuario</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Obras Sociales</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/admin/obras-sociales">
+                    <span><b>Gestión de Obras Sociales</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/obras-sociales/nuevo">
+                    <span><b>Nueva Obra Social</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Especialidades</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/admin/especialidades">
+                    <span><b>Gestión de Especialidades</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/especialidades/nuevo">
+                    <span><b>Nueva Especialidad</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Estadísticas</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/admin/informes">
+                    <span><b>Ver Panel de Informes</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Farmacia / Recetario</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/recetario">
+                    <span><b>Cobro de Medicación</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/medicamentos">
+                    <span><b>Gestión de Medicamentos / Precios</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/informes">
+                    <span><b>Informe: Medicamentos Más Solicitados</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Arancelamiento / Facturador</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/arancelamiento" [queryParams]="{ vista: 'facturador' }">
+                    <span><b>Facturador / Presupuestos</b></span>
+                </button>
+                <button class="option-pill" routerLink="/arancelamiento" [queryParams]="{ vista: 'nomenclador' }">
+                    <span><b>Gestión de Nomenclador / Precios</b></span>
+                </button>
+                <button class="option-pill" routerLink="/admin/informes">
+                    <span><b>Informe: Prácticas Más Solicitadas</b></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h2 class="menu-title">Modo Paciente</h2>
+            <div class="buttons-container flex-column">
+                <button class="option-pill" routerLink="/especialidades">
+                    <span><b>Sacar Turno como Paciente</b></span>
+                </button>
+                <button class="option-pill" routerLink="/mis-turnos">
+                    <span><b>Ver Mis Turnos</b></span>
+                </button>
+                <button class="option-pill" routerLink="/">
+                    <span><b>Ir al Portal Principal</b></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

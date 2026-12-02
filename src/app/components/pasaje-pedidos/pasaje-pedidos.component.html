@@ -1,0 +1,168 @@
+<app-nav></app-nav>
+
+<div class="pasaje-container">
+  <header class="pasaje-header">
+    <div>
+      <button class="btn-volver" routerLink="/taller">&lt; Volver al Tablero</button>
+      <h1>Pasaje de Pedidos a Taller</h1>
+      <p>Importá directamente las carpetas de Lepton (.xml + .emf) sin errores manuales, o cargá un pedido rápido.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn" [class.activo]="modo === 'importar'" (click)="modo = 'importar'">
+        Importar XML / EMF
+      </button>
+      <button class="tab-btn" [class.activo]="modo === 'manual'" (click)="modo = 'manual'">
+        Carga Manual
+      </button>
+    </div>
+  </header>
+
+  @if (modo === 'importar') {
+    <section class="upload-box">
+      <div class="upload-config">
+        <label>Sucursal por defecto:</label>
+        <select [(ngModel)]="sucursalDefecto">
+          <option value="Rio Blanco">Rio Blanco</option>
+          <option value="Iriarte">Iriarte</option>
+        </select>
+      </div>
+
+      <div class="upload-buttons">
+        <label class="btn-upload btn-carpeta">
+          <span class="material-symbols-rounded">folder_open</span>
+          Seleccionar Carpeta (1 pedido o todo el día)
+          <input type="file" webkitdirectory multiple (change)="onArchivosSeleccionados($event)" hidden />
+        </label>
+
+        <label class="btn-upload btn-archivos">
+          <span class="material-symbols-rounded">note_add</span>
+          Seleccionar Archivos (.xml / .emf)
+          <input type="file" multiple accept=".xml,.emf,.txt" (change)="onArchivosSeleccionados($event)" hidden />
+        </label>
+      </div>
+    </section>
+
+    @if (procesando) {
+      <div class="info-box">Analizando archivos XML y etiquetas EMF...</div>
+    }
+
+    @if (previews.length > 0) {
+      <div class="acciones-batch">
+        <span><strong>{{ previews.length }}</strong> pedido(s) detectado(s)</span>
+        <button class="btn-confirmar" [disabled]="guardando" (click)="importarSeleccionados()">
+          {{ guardando ? 'Guardando...' : 'Pasar Seleccionados al Sistema' }}
+        </button>
+      </div>
+
+      <div class="preview-lista">
+        @for (item of previews; track $index) {
+          <div class="preview-card" [class.ya-importado]="item.importadoId">
+            <div class="preview-top">
+              <label class="check-wrap">
+                <input type="checkbox" [(ngModel)]="item.seleccionado" [disabled]="!!item.importadoId" />
+                <span class="carpeta-tag">{{ item.carpetaOrigen }}</span>
+              </label>
+
+              @if (item.importadoNumero) {
+                <div class="importado-ok">
+                  <span>Guardado como <strong>{{ item.importadoNumero }}</strong></span>
+                  <button class="btn-ver-etq" [routerLink]="['/etiquetas', item.importadoId]">
+                    Ver Etiquetas Grandes
+                  </button>
+                </div>
+              } @else if (item.duplicado) {
+                <span class="dup-badge">
+                  Ya pasado antes ({{ item.duplicado.numeroPedido }} - {{ item.duplicado.sucursal }})
+                </span>
+              }
+            </div>
+
+            <div class="preview-campos">
+              <div class="campo-box">
+                <label>Cliente</label>
+                <input type="text" [(ngModel)]="item.cliente" />
+              </div>
+              <div class="campo-box">
+                <label>Sucursal</label>
+                <select [(ngModel)]="item.sucursal">
+                  <option value="Rio Blanco">Rio Blanco</option>
+                  <option value="Iriarte">Iriarte</option>
+                </select>
+              </div>
+              <div class="campo-box">
+                <label>Observaciones</label>
+                <input type="text" [(ngModel)]="item.observaciones" placeholder="Opcional" />
+              </div>
+            </div>
+
+            <div class="preview-resumen">
+              <span><strong>Material:</strong> {{ item.material }}</span>
+              <span><strong>Placas:</strong> {{ item.cantidadPlacas }} ({{ item.placaLargoMm }}×{{ item.placaAnchoMm }})</span>
+              <span><strong>Piezas:</strong> {{ totalPiezasItem(item) }} en {{ item.piezas.length }} medida(s)</span>
+              <span><strong>Cantos:</strong> {{ item.llevaCantos ? 'Sí (detectados en EMF)' : 'Sin cantos' }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (modo === 'manual') {
+    <section class="manual-box">
+      <div class="preview-campos">
+        <div class="campo-box">
+          <label>Cliente</label>
+          <input type="text" [(ngModel)]="manualCliente" placeholder="Nombre del cliente" />
+        </div>
+        <div class="campo-box">
+          <label>Sucursal</label>
+          <select [(ngModel)]="manualSucursal">
+            <option value="Rio Blanco">Rio Blanco</option>
+            <option value="Iriarte">Iriarte</option>
+          </select>
+        </div>
+        <div class="campo-box">
+          <label>Material</label>
+          <input type="text" [(ngModel)]="manualMaterial" />
+        </div>
+        <div class="campo-box">
+          <label>Espesor (mm)</label>
+          <input type="number" [(ngModel)]="manualEspesor" />
+        </div>
+        <div class="campo-box">
+          <label>Cant. Placas</label>
+          <input type="number" [(ngModel)]="manualPlacas" min="1" />
+        </div>
+        <div class="campo-box">
+          <label>Observaciones</label>
+          <input type="text" [(ngModel)]="manualObs" />
+        </div>
+      </div>
+
+      <h3>Piezas</h3>
+      @for (pz of manualPiezas; track $index) {
+        <div class="pieza-manual-row">
+          <input type="number" [(ngModel)]="pz.cantidad" min="1" placeholder="Cant." title="Cantidad" />
+          <input type="number" [(ngModel)]="pz.largoMm" placeholder="Largo mm" title="Largo (mm)" />
+          <input type="number" [(ngModel)]="pz.anchoMm" placeholder="Ancho mm" title="Ancho (mm)" />
+          <input type="text" [(ngModel)]="pz.cantoNombre" placeholder="Canto (ej. CANTO BLANCO 045)" />
+          <div class="bordes-checks">
+            <label><input type="checkbox" [(ngModel)]="pz.bordes.top" /> Arriba</label>
+            <label><input type="checkbox" [(ngModel)]="pz.bordes.bottom" /> Abajo</label>
+            <label><input type="checkbox" [(ngModel)]="pz.bordes.left" /> Izq</label>
+            <label><input type="checkbox" [(ngModel)]="pz.bordes.right" /> Der</label>
+          </div>
+          <button class="btn-quitar" (click)="quitarPiezaManual($index)">✕</button>
+        </div>
+      }
+
+      <div class="manual-actions">
+        <button class="btn-agregar-pz" (click)="agregarPiezaManual()">+ Agregar Pieza</button>
+        <button class="btn-confirmar" [disabled]="guardando" (click)="guardarManual()">
+          {{ guardando ? 'Guardando...' : 'Crear Pedido' }}
+        </button>
+      </div>
+    </section>
+  }
+</div>

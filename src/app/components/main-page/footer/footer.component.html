@@ -1,0 +1,28 @@
+<footer *ngIf="_loginService.rolLogged() !== 'terminal'">
+    <div class="flex-column">
+        <img src="logos/emp-logo.svg" alt="Logo de El Mundo de las Placas" style="max-width: 280px;">
+    </div>
+    <div class="flex-column">
+        <h2>CONTACTO</h2>
+        <a href="mailto:pedidos@elmundodelasplacas.com">pedidos&#64;elmundodelasplacas.com</a>
+        <div class="seccion">            
+            <img src="logos/logo-facebook.svg" alt="Logo de Facebook" class="logo-svg"> 
+            <a href="#contacto">
+                <span>El Mundo de las Placas</span>
+            </a>
+        </div>
+        <div class="seccion">
+            <span class="material-symbols-rounded">location_on</span>
+            <span>Dirección del local comercial EMP</span>
+        </div>
+        <div class="seccion" style="margin-top: 1rem;">
+            <span class="material-symbols-rounded">gavel</span>
+            <a routerLink="/terminos-y-condiciones">Términos y Condiciones</a>
+        </div>
+    </div>
+    <div class="flex-column">
+        <h2>HORARIOS</h2>
+        <span>Lunes a Viernes: 8:30 a 18:00</span>
+        <span>Sábados: 9:00 a 13:00</span>
+    </div>
+</footer>

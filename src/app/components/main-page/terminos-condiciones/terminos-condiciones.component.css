@@ -1,0 +1,54 @@
+.terms-container {
+    max-width: 800px;
+    margin: 4rem auto;
+    padding: 2rem;
+    background: var(--fondoCard);
+    border: 1px solid var(--bordeOscuro);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+
+.terms-container h1 {
+    font-size: 2.5rem;
+    color: #f8fafc;
+    text-align: center;
+    margin-bottom: 2rem;
+    font-weight: 800;
+}
+
+.terms-section {
+    margin-bottom: 2rem;
+}
+
+.terms-section h2 {
+    font-size: 1.5rem;
+    color: var(--celeste);
+    margin-bottom: 1rem;
+    border-bottom: 2px solid var(--bordeOscuro);
+    padding-bottom: 0.5rem;
+}
+
+.terms-section p {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: #e2e8f0;
+    margin-bottom: 1rem;
+}
+
+.terms-section ul {
+    margin-left: 2rem;
+    margin-bottom: 1rem;
+}
+
+.terms-section li {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: #e2e8f0;
+    margin-bottom: 0.5rem;
+    list-style-type: disc;
+}
+
+.actions {
+    text-align: center;
+    margin-top: 3rem;
+}

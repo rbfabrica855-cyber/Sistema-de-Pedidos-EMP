@@ -1,0 +1,848 @@
+<app-admin-nav></app-admin-nav>
+
+<div class="recetario-container">
+
+  <!-- Pestañas de navegación de Recetario (Comprobante / Medicamentos / Inicio y Reportes) -->
+  <div class="recetario-nav-tabs no-print">
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'inicio'" (click)="cambiarVista('inicio')">
+      🏠 Menú Principal y Estadísticas
+    </button>
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'comprobante'" (click)="cambiarVista('comprobante')">
+      🧾 Hacer Comprobante de Pago
+    </button>
+    <button type="button" class="tab-btn" [class.active]="vistaActual === 'medicamentos'" (click)="cambiarVista('medicamentos')">
+      💊 Gestionar Medicamentos ({{ medicamentosCatalogo.length }})
+    </button>
+    <button type="button" class="tab-btn btn-modo-paciente-tab" routerLink="/" title="Pasar a Modo Paciente para sacar turnos o ver mis turnos">
+      👤 Modo Paciente
+    </button>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VISTA 1: PANTALLA PRINCIPAL (Opciones e Informes) -->
+  <!-- ======================================================== -->
+  <section class="inicio-dashboard no-print" *ngIf="vistaActual === 'inicio'">
+    
+    <!-- Hero / Encabezado -->
+    <div class="hero-card">
+      <div class="hero-header-row">
+        <div>
+          <span class="institucion-badge">HOSPITAL DISTRITAL LAS HERAS · SERVICIO DE FARMACIA</span>
+          <h1 class="hero-title">Sistema de Gestión de Recetario y Farmacia</h1>
+          <p class="hero-subtitle">
+            Seleccione una de las opciones principales para comenzar: emisión de comprobantes de medicación hospitalaria, administración del catálogo de fármacos y precios, o consulta de informes estadísticos.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn-paciente-hero" routerLink="/" title="Acceder al sistema como paciente">
+            👤 Modo Paciente
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Tarjetas de Opciones Principales -->
+    <div class="dashboard-options-grid">
+      <!-- Opción 1: Hacer Comprobante de Pago -->
+      <div class="option-card-hub opt-comprobante" (click)="cambiarVista('comprobante')">
+        <div class="option-icon-bubble">🧾</div>
+        <div class="option-content">
+          <h2 class="opt-title">Hacer Comprobante de Pago</h2>
+          <p class="opt-desc">
+            Emisión de comprobantes internos de cobro de medicación según cobertura del carnet hospitalario: <b>Carnet 1 (0% sin cargo)</b>, <b>Carnet 2 (30%)</b>, <b>Carnet 3 (50%)</b> o <b>Particular (100%)</b>. Búsqueda por DNI e impresión.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Iniciar Comprobante →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Opción 2: Gestionar los Medicamentos -->
+      <div class="option-card-hub opt-medicamentos" (click)="cambiarVista('medicamentos')">
+        <div class="option-icon-bubble">💊</div>
+        <div class="option-content">
+          <h2 class="opt-title">Gestionar los Medicamentos</h2>
+          <p class="opt-desc">
+            Administrar el catálogo oficial de medicamentos: dar de alta nuevos medicamentos, actualizar precios unitarios en tiempo real, filtrar el catálogo y dar de baja fármacos.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Gestionar Catálogo y Precios →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Opción 3: Historial de Comprobantes -->
+      <div class="option-card-hub opt-historial" (click)="toggleHistorial()">
+        <div class="option-icon-bubble">📁</div>
+        <div class="option-content">
+          <h2 class="opt-title">Historial de Comprobantes</h2>
+          <p class="opt-desc">
+            Consultar comprobantes anteriores emitidos, filtrar por paciente o fecha, recargar comprobantes para reimpresión y <b>eliminar comprobantes de forma segura mediante contraseña</b>.
+          </p>
+          <div class="opt-footer">
+            <span class="btn-opt-action">Consultar Historial →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Sección de Informes: Medicamentos Más Solicitados -->
+    <div class="informe-section-card">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-h2">📊 Informe de Medicamentos Más Solicitados</h2>
+          <span class="section-sub">Ranking estadístico de fármacos con mayor demanda en comprobantes emitidos</span>
+        </div>
+        
+        <div class="filter-dates-row">
+          <div class="date-input-group">
+            <label>Desde:</label>
+            <input type="date" [(ngModel)]="fechaInicioSolicitados" (change)="cargarMedicamentosMasSolicitados()" class="form-control-sm">
+          </div>
+          <div class="date-input-group">
+            <label>Hasta:</label>
+            <input type="date" [(ngModel)]="fechaFinSolicitados" (change)="cargarMedicamentosMasSolicitados()" class="form-control-sm">
+          </div>
+          <button type="button" class="btn-sm-filter" (click)="cargarMedicamentosMasSolicitados()">Filtrar</button>
+          <button type="button" class="btn-sm-clear" (click)="reiniciarFiltroSolicitados()" *ngIf="fechaInicioSolicitados || fechaFinSolicitados">Ver Todo</button>
+        </div>
+      </div>
+
+      <!-- Métricas Resumen -->
+      <div class="metric-chips-grid">
+        <div class="metric-chip">
+          <span class="chip-label">Total Unidades Solicitadas</span>
+          <span class="chip-val">{{ totalUnidadesSolicitadas }} un.</span>
+        </div>
+        <div class="metric-chip">
+          <span class="chip-label">Variedad de Medicamentos</span>
+          <span class="chip-val">{{ medicamentosMasSolicitados.length }} fármacos</span>
+        </div>
+        <div class="metric-chip">
+          <span class="chip-label">Total Recaudado en Fármacos</span>
+          <span class="chip-val chip-green">${{ totalRecaudadoSolicitados | number:'1.2-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Tabla del ranking -->
+      <div class="table-responsive-box">
+        <div *ngIf="cargandoSolicitados" class="loading-state">
+          Cargando informe de medicamentos...
+        </div>
+
+        <div *ngIf="!cargandoSolicitados && medicamentosMasSolicitados.length === 0" class="empty-solicitados">
+          <p>No hay registros de medicamentos solicitados para el período seleccionado.</p>
+          <small>Los datos se registran y actualizan automáticamente cada vez que se emite un comprobante de cobro.</small>
+        </div>
+
+        <table class="report-table" *ngIf="!cargandoSolicitados && medicamentosMasSolicitados.length > 0">
+          <thead>
+            <tr>
+              <th style="width: 70px; text-align: center;">Ranking</th>
+              <th>Medicamento</th>
+              <th style="text-align: center; width: 150px;">Unidades Entregadas</th>
+              <th style="text-align: center; width: 140px;">Comprobantes</th>
+              <th style="text-align: right; width: 160px;">Total Recaudado ($)</th>
+              <th style="text-align: right; width: 140px;">Precio Prom. ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let m of medicamentosMasSolicitados; let idx = index">
+              <td style="text-align: center;">
+                <span class="rank-badge" [class.rank-top]="idx < 3">#{{ idx + 1 }}</span>
+              </td>
+              <td><b>{{ m.medicamento }}</b></td>
+              <td style="text-align: center;">
+                <span class="units-badge">{{ m.totalCantidad }} un.</span>
+              </td>
+              <td style="text-align: center;">{{ m.totalSolicitudes }}</td>
+              <td style="text-align: right; font-weight: 700; color: #28a745;">
+                ${{ m.totalRecaudado | number:'1.2-2' }}
+              </td>
+              <td style="text-align: right; color: #555;">
+                ${{ (m.precioPromedio || 0) | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+
+  <!-- ======================================================== -->
+  <!-- VISTA 2: HACER COMPROBANTE DE PAGO (DISEÑO ORIGINAL) -->
+  <!-- ======================================================== -->
+  <div *ngIf="vistaActual === 'comprobante'">
+    <header class="top-header no-print">
+    <div class="header-info">
+      <span class="institucion-badge">HOSPITAL DISTRITAL LAS HERAS · SERVICIO DE FARMACIA</span>
+      <h1 class="header-title">Sistema de Cobro de Medicación</h1>
+      <p class="header-desc">
+        Cálculo automático de importes de medicación entregada según porcentaje de cobertura del carnet hospitalario.
+      </p>
+    </div>
+
+    <div class="header-toolbar">
+      <button type="button" class="tool-btn btn-catalogo" (click)="toggleCatalogoModal()" title="Ver catálogo de 138 medicamentos">
+        <span class="tool-icon">📋</span>
+        <span class="tool-text">Catálogo Precios (138)</span>
+      </button>
+
+      <button type="button" class="tool-btn btn-historial" (click)="toggleHistorial()" title="Ver historial de comprobantes">
+        <span class="tool-icon">📁</span>
+        <span class="tool-text">Historial de Cobros</span>
+      </button>
+
+      <button type="button" class="tool-btn btn-nuevo" (click)="nuevoComprobante()" title="Iniciar comprobante en blanco">
+        <span class="tool-icon">🔄</span>
+        <span class="tool-text">Nuevo</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. Selector de Carnet en tarjetas visuales interactivas -->
+  <section class="carnet-selection-section no-print">
+    <div class="section-label">
+      <span>TIPO DE CARNET HOSPITALARIO:</span>
+      <small>(Haga clic en cualquiera para aplicar el porcentaje al comprobante)</small>
+    </div>
+
+    <div class="carnet-cards-grid">
+      <!-- Carnet 1 -->
+      <div 
+        class="carnet-card carnet-card-1" 
+        [class.selected]="tipoCarnet === 'Carnet 1'"
+        (click)="seleccionarCarnet('Carnet 1')">
+        <div class="card-radio-indicator">
+          <span class="radio-dot" *ngIf="tipoCarnet === 'Carnet 1'">✓</span>
+        </div>
+        <div class="card-details">
+          <span class="card-title">Carnet 1</span>
+          <span class="card-percent">0%</span>
+          <span class="card-desc">Sin cargo</span>
+        </div>
+      </div>
+
+      <!-- Carnet 2 -->
+      <div 
+        class="carnet-card carnet-card-2" 
+        [class.selected]="tipoCarnet === 'Carnet 2'"
+        (click)="seleccionarCarnet('Carnet 2')">
+        <div class="card-radio-indicator">
+          <span class="radio-dot" *ngIf="tipoCarnet === 'Carnet 2'">✓</span>
+        </div>
+        <div class="card-details">
+          <span class="card-title">Carnet 2</span>
+          <span class="card-percent">30%</span>
+          <span class="card-desc">Se cobra el 30% del subtotal</span>
+        </div>
+      </div>
+
+      <!-- Carnet 3 -->
+      <div 
+        class="carnet-card carnet-card-3" 
+        [class.selected]="tipoCarnet === 'Carnet 3'"
+        (click)="seleccionarCarnet('Carnet 3')">
+        <div class="card-radio-indicator">
+          <span class="radio-dot" *ngIf="tipoCarnet === 'Carnet 3'">✓</span>
+        </div>
+        <div class="card-details">
+          <span class="card-title">Carnet 3</span>
+          <span class="card-percent">50%</span>
+          <span class="card-desc">Se cobra el 50% del subtotal</span>
+        </div>
+      </div>
+
+      <!-- Particular / Sin Carnet -->
+      <div 
+        class="carnet-card carnet-card-particular" 
+        [class.selected]="tipoCarnet === 'Sin carnet / Particular'"
+        (click)="seleccionarCarnet('Sin carnet / Particular')">
+        <div class="card-radio-indicator">
+          <span class="radio-dot" *ngIf="tipoCarnet === 'Sin carnet / Particular'">✓</span>
+        </div>
+        <div class="card-details">
+          <span class="card-title">Particular</span>
+          <span class="card-percent">100%</span>
+          <span class="card-desc">Sin beneficio de carnet</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Hoja del Comprobante Interno -->
+  <main class="comprobante-card">
+
+    <!-- Membrete institucional -->
+    <div class="comprobante-header">
+      <div class="header-logo-container">
+        <img src="logos/logo-lg-transp.png" alt="Hospital Distrital Las Heras" class="hospital-logo">
+      </div>
+      <div class="header-text-container">
+        <h2 class="comprobante-titulo">COMPROBANTE INTERNO – COBRO DE MEDICACIÓN</h2>
+        <span class="comprobante-subtitulo">HOSPITAL DISTRITAL LAS HERAS · SERVICIO DE FARMACIA</span>
+      </div>
+      <div class="header-comprobante-id">
+        <span class="id-etiqueta">COMPROBANTE</span>
+        <span class="id-numero">{{ numeroComprobanteActual || 'NUEVO' }}</span>
+      </div>
+    </div>
+
+    <!-- Formulario de Cabecera -->
+    <div class="cabecera-form-grid">
+      <!-- Fila 1: Fecha, DNI con búsqueda, Paciente -->
+      <div class="form-group col-fecha">
+        <label for="inputFecha">Fecha:</label>
+        <input 
+          id="inputFecha" 
+          type="date" 
+          [(ngModel)]="fecha" 
+          class="form-control">
+      </div>
+
+      <div class="form-group col-dni">
+        <label for="inputDni">DNI / N.° HC:</label>
+        <div class="input-con-accion">
+          <input 
+            id="inputDni" 
+            type="text" 
+            [(ngModel)]="dni" 
+            (keyup.enter)="buscarPacientePorDni()" 
+            placeholder="Ej: 43890377" 
+            class="form-control">
+          <button 
+            type="button" 
+            class="btn-buscar no-print" 
+            (click)="buscarPacientePorDni()" 
+            [disabled]="buscandoPaciente"
+            title="Buscar paciente por DNI en el sistema">
+            {{ buscandoPaciente ? '...' : 'Buscar' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group col-paciente">
+        <label for="inputPaciente">Paciente (Nombre y Apellido):</label>
+        <input 
+          id="inputPaciente" 
+          type="text" 
+          [(ngModel)]="paciente" 
+          placeholder="Nombre y Apellido del paciente" 
+          class="form-control">
+      </div>
+
+      <!-- Fila 2: N.° Carnet, Tipo de Carnet, % Aplicado, Observaciones -->
+      <div class="form-group col-carnet-num">
+        <label for="inputCarnetNum">N.° Carnet:</label>
+        <input 
+          id="inputCarnetNum" 
+          type="text" 
+          [(ngModel)]="numeroCarnet" 
+          placeholder="Ej: C-1024" 
+          class="form-control">
+      </div>
+
+      <div class="form-group col-carnet-tipo">
+        <label for="selectCarnet">Tipo de Carnet:</label>
+        <select 
+          id="selectCarnet" 
+          [(ngModel)]="tipoCarnet" 
+          (change)="onCarnetChange()" 
+          class="form-control select-control">
+          <option value="Carnet 1">Carnet 1 (0% - Sin cargo)</option>
+          <option value="Carnet 2">Carnet 2 (30% - Se cobra el 30%)</option>
+          <option value="Carnet 3">Carnet 3 (50% - Se cobra el 50%)</option>
+          <option value="Sin carnet / Particular">Sin carnet / Particular (100%)</option>
+        </select>
+      </div>
+
+      <div class="form-group col-porcentaje">
+        <label>Porcentaje aplicado:</label>
+        <div class="porcentaje-indicator" [ngClass]="'p-badge-' + porcentajeAplicado">
+          {{ porcentajeAplicado }}%
+        </div>
+      </div>
+
+      <div class="form-group col-obs">
+        <label for="inputObs">Observaciones:</label>
+        <input 
+          id="inputObs" 
+          type="text" 
+          [(ngModel)]="observaciones" 
+          placeholder="Indicaciones o notas del comprobante" 
+          class="form-control">
+      </div>
+    </div>
+
+    <!-- Datalist para autocomplete de medicamentos -->
+    <datalist id="listaMedicamentos">
+      <option *ngFor="let med of medicamentosCatalogo" [value]="med.nombre">
+        #{{ med.item }} · {{ med.nombre }} (${{ med.precio | number:'1.2-2' }})
+      </option>
+    </datalist>
+
+    <!-- Grilla de Medicamentos -->
+    <div class="table-responsive">
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th class="th-item">N.°</th>
+            <th class="th-desc">Medicamento Descripción</th>
+            <th class="th-cant">Cantidad</th>
+            <th class="th-unit">Precio unitario ($)</th>
+            <th class="th-sub">Subtotal ($)</th>
+            <th class="th-porc">% cobro</th>
+            <th class="th-cobro">Importe a cobrar ($)</th>
+            <th class="th-accion no-print">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of items; let idx = index">
+            <!-- Columna N.° -->
+            <td class="td-item">
+              <span class="num-badge">{{ idx + 1 }}</span>
+            </td>
+
+            <!-- Columna Medicamento -->
+            <td class="td-desc">
+              <input 
+                type="text" 
+                [(ngModel)]="row.medicamento" 
+                list="listaMedicamentos" 
+                (change)="onMedicamentoSeleccionado(idx, row.medicamento)" 
+                placeholder="Seleccione o escriba medicamento..." 
+                class="table-input med-input">
+            </td>
+
+            <!-- Columna Cantidad -->
+            <td class="td-cant">
+              <input 
+                type="number" 
+                min="1" 
+                [(ngModel)]="row.cantidad" 
+                (ngModelChange)="onCantidadChange(idx)" 
+                class="table-input cant-input">
+            </td>
+
+            <!-- Columna Precio Unitario -->
+            <td class="td-unit">
+              <span class="price-text">${{ row.precioUnitario | number:'1.2-2' }}</span>
+            </td>
+
+            <!-- Columna Subtotal -->
+            <td class="td-sub">
+              <span class="price-text">${{ row.subtotal | number:'1.2-2' }}</span>
+            </td>
+
+            <!-- Columna % Cobro -->
+            <td class="td-porc">
+              <span class="porc-pill">{{ row.porcentajeCobro }}%</span>
+            </td>
+
+            <!-- Columna Importe a Cobrar -->
+            <td class="td-cobro">
+              <span class="price-highlight">${{ row.importeCobrar | number:'1.2-2' }}</span>
+            </td>
+
+            <!-- Columna Eliminar Fila -->
+            <td class="td-accion no-print">
+              <button 
+                type="button" 
+                class="btn-delete-row" 
+                (click)="eliminarItem(idx)" 
+                title="Eliminar fila">
+                ✕
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Botones de acción de la tabla -->
+    <div class="table-actions-bar no-print">
+      <div class="table-actions-left">
+        <button type="button" class="btn-action btn-add-row" (click)="agregarItem()">
+          <span class="btn-icon">➕</span> Agregar Medicamento
+        </button>
+        <button type="button" class="btn-action btn-open-cat" (click)="toggleCatalogoModal()">
+          <span class="btn-icon">🔍</span> Buscar en Catálogo Oficial
+        </button>
+      </div>
+
+      <div class="table-summary-count">
+        Total de medicamentos: <b>{{ items.length }}</b> ítems ({{ totalCantidadMedicamentos }} unidades)
+      </div>
+    </div>
+
+    <!-- Sección de Resumen y Totales -->
+    <div class="totales-wrapper">
+      <div class="totales-observaciones-print print-only">
+        <p><b>Observaciones:</b> {{ observaciones || 'Sin observaciones' }}</p>
+        <p><b>Emitido por:</b> {{ _loginService.userLogged() || 'Servicio de Farmacia' }}</p>
+      </div>
+
+      <div class="totales-card">
+        <div class="total-row">
+          <span class="total-label">Subtotal General:</span>
+          <span class="total-amount">${{ subtotalGeneral | number:'1.2-2' }}</span>
+        </div>
+
+        <div class="total-row discount-row" *ngIf="porcentajeAplicado < 100">
+          <span class="total-label">Cobertura Carnet ({{ 100 - porcentajeAplicado }}%):</span>
+          <span class="total-amount">- ${{ totalDescuento | number:'1.2-2' }}</span>
+        </div>
+
+        <div class="total-row grand-total-row">
+          <span class="grand-total-label">TOTAL A COBRAR:</span>
+          <span class="grand-total-amount">${{ totalACobrar | number:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bloque de Firmas para Impresión -->
+    <div class="firmas-section print-only">
+      <div class="firma-block">
+        <div class="firma-line"></div>
+        <span>Firma y Sello Farmacéutico</span>
+      </div>
+      <div class="firma-block">
+        <div class="firma-line"></div>
+        <span>Firma y Aclaración Paciente / Receptor</span>
+      </div>
+    </div>
+
+    <!-- Barra de Acciones del Comprobante -->
+    <div class="comprobante-footer-actions no-print">
+      <div class="footer-actions-left">
+        <button type="button" class="btn-action-lg btn-clear" (click)="nuevoComprobante()">
+          <span class="btn-icon">🔄</span> Limpiar / Nuevo
+        </button>
+          <button *ngIf="numeroComprobanteActual && numeroComprobanteActual !== 'NUEVO'" 
+                  type="button" 
+                  class="btn-action-lg btn-delete-current" 
+                  (click)="solicitarEliminarComprobanteActual()" 
+                  title="Eliminar este comprobante con contraseña"
+                  style="background:#dc3545; color:#fff; border:none; margin-left:0.5rem;">
+            <span class="btn-icon">🗑️</span> Eliminar Comprobante
+          </button>
+      </div>
+
+      <div class="footer-actions-right">
+        <button type="button" class="btn-action-lg btn-print" (click)="imprimirComprobante()">
+          <span class="btn-icon">🖨️</span> Imprimir Comprobante
+        </button>
+        <button type="button" class="btn-action-lg btn-save" (click)="guardarComprobante()" [disabled]="guardando">
+          <span class="btn-icon">💾</span> {{ guardando ? 'Guardando...' : 'Guardar Comprobante' }}
+        </button>
+      </div>
+    </div>
+
+  </main>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- VISTA 3: GESTIÓN DE MEDICAMENTOS Y PRECIOS -->
+  <!-- ======================================================== -->
+  <section class="gestion-medicamentos-section no-print" *ngIf="vistaActual === 'medicamentos'">
+    <div class="view-header-bar">
+      <button type="button" class="btn-back-menu" (click)="cambiarVista('inicio')">
+        ← Volver al Menú Principal de Recetario
+      </button>
+      <div class="view-header-actions">
+        <button type="button" class="btn-sub-action" (click)="cambiarVista('comprobante')">
+          🧾 Hacer Comprobante de Pago
+        </button>
+      </div>
+    </div>
+
+    <div class="med-mgmt-card">
+      <div class="med-mgmt-header">
+        <div>
+          <h2 class="section-h2">💊 Gestión de Medicamentos y Precios</h2>
+          <span class="section-sub">Administración completa del catálogo farmacéutico oficial</span>
+        </div>
+        <div>
+          <button type="button" class="btn-add-med-main" (click)="abrirModalNuevoMed()">
+            ➕ Dar de Alta Nuevo Medicamento
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Filtros y Búsqueda -->
+      <div class="med-search-toolbar">
+        <input 
+          type="text" 
+          [(ngModel)]="filtroGestionMed" 
+          placeholder="Buscar por nombre de medicamento o número de ítem..." 
+          class="form-control med-search-input">
+        <span class="med-count-pill">
+          Mostrando {{ medicamentosGestionFiltrados.length }} de {{ medicamentosCatalogo.length }} fármacos
+        </span>
+      </div>
+
+      <!-- Tabla de Medicamentos -->
+      <div class="table-responsive-box">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width: 80px; text-align: center;">Ítem #</th>
+              <th>Nombre del Medicamento / Presentación</th>
+              <th style="width: 180px; text-align: right;">Precio Unitario ($)</th>
+              <th style="width: 180px; text-align: center;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let med of medicamentosGestionFiltrados">
+              <td style="text-align: center; font-weight: bold; color: var(--azul);">
+                #{{ med.item }}
+              </td>
+              <td><b>{{ med.nombre }}</b></td>
+              <td style="text-align: right; font-weight: 700; color: #28a745;">
+                ${{ med.precio | number:'1.2-2' }}
+              </td>
+              <td style="text-align: center; white-space: nowrap;">
+                <button type="button" class="btn-mini-edit" (click)="abrirModalEditarMed(med)" title="Editar precio y nombre">
+                  ✏️ Editar
+                </button>
+                <button type="button" class="btn-mini-delete" (click)="eliminarMedicamento(med)" title="Eliminar medicamento" style="margin-left: 0.4rem;">
+                  🗑️ Eliminar
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="medicamentosGestionFiltrados.length === 0">
+              <td colspan="4" class="text-center" style="padding: 2rem; color: #777;">
+                No se encontraron medicamentos con ese criterio de búsqueda.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== -->
+
+  <!-- ======================================================== -->
+  <!-- MODALES GLOBALES -->
+  <!-- ======================================================== -->
+  <!-- Modal del Catálogo Completo (138 medicamentos) -->
+  <div class="modal-backdrop" *ngIf="mostrarCatalogoModal" (click)="toggleCatalogoModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Planilla de Precios Verdaderos - Farmacia</h2>
+          <span class="modal-subtitle">Listado oficial de medicamentos y precios unitarios del Hospital</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="toggleCatalogoModal()">✕</button>
+      </div>
+
+      <div class="modal-filter-bar">
+        <input 
+          type="text" 
+          [(ngModel)]="filtroCatalogo" 
+          placeholder="Buscar medicamento por nombre o número (ej: Ibuprofeno, Paracetamol, 178)..." 
+          class="form-control">
+        <span class="filter-count">Mostrando {{ medicamentosFiltrados.length }} de {{ medicamentosCatalogo.length }} medicamentos</span>
+      </div>
+
+      <div class="modal-table-container">
+        <table class="modal-table">
+          <thead>
+            <tr>
+              <th style="width: 70px; text-align: center;">Ítem</th>
+              <th>Medicamento</th>
+              <th style="width: 140px; text-align: right;">Precio Unitario</th>
+              <th style="width: 110px; text-align: center;">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let med of medicamentosFiltrados">
+              <td style="text-align: center;"><b>#{{ med.item }}</b></td>
+              <td>{{ med.nombre }}</td>
+              <td style="text-align: right; font-weight: 700;">${{ med.precio | number:'1.2-2' }}</td>
+              <td style="text-align: center;">
+                <button type="button" class="btn-mini-add" (click)="agregarDesdeCatalogo(med)">
+                  + Agregar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-open-cat" (click)="toggleCatalogoModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Historial de Comprobantes -->
+  <div class="modal-backdrop" *ngIf="mostrarHistorial" (click)="toggleHistorial()">
+    <div class="modal-box modal-box-lg" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">Historial de Comprobantes Emitidos</h2>
+          <span class="modal-subtitle">Consulta y recarga comprobantes anteriores de farmacia</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="toggleHistorial()">✕</button>
+      </div>
+
+      <div class="modal-filter-bar modal-filter-grid">
+        <input 
+          type="text" 
+          [(ngModel)]="filtroHistorial" 
+          (keyup.enter)="cargarHistorial()" 
+          placeholder="Buscar por paciente, DNI o N.° comprobante..." 
+          class="form-control">
+        <input 
+          type="date" 
+          [(ngModel)]="fechaFiltroHistorial" 
+          (change)="cargarHistorial()" 
+          class="form-control" 
+          style="max-width: 180px;">
+        <button type="button" class="btn-action btn-open-cat" (click)="cargarHistorial()">Buscar</button>
+      </div>
+
+      <div class="modal-table-container">
+        <div *ngIf="comprobantesHistorial.length === 0" class="empty-state">
+          No se encontraron comprobantes registrados para este criterio de búsqueda.
+        </div>
+
+        <table class="modal-table" *ngIf="comprobantesHistorial.length > 0">
+          <thead>
+            <tr>
+              <th style="min-width: 140px;">N.° Comp.</th>
+              <th style="min-width: 110px;">Fecha</th>
+              <th>Paciente</th>
+              <th style="min-width: 100px;">DNI</th>
+              <th style="min-width: 140px;">Carnet</th>
+              <th style="text-align: right; min-width: 100px;">Total ($)</th>
+              <th style="text-align: center; min-width: 200px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let comp of comprobantesHistorial">
+              <td style="min-width: 140px;"><b>{{ comp.numeroComprobante || 'S/N' }}</b></td>
+              <td style="min-width: 110px;">{{ comp.fecha | date:'dd/MM/yyyy' }}</td>
+              <td>{{ comp.paciente }}</td>
+              <td>{{ comp.dni }}</td>
+              <td>
+                <span class="badge-mini">{{ comp.tipoCarnet }} ({{ comp.porcentajeCobro }}%)</span>
+              </td>
+              <td style="text-align: right; font-weight: 800; color: var(--azul);">
+                ${{ comp.totalACobrar | number:'1.2-2' }}
+              </td>
+              <td style="text-align: center;">
+                <button type="button" class="btn-mini-add" (click)="cargarComprobanteEnPantalla(comp)">
+                  Cargar / Ver
+                </button>
+                <button type="button" 
+                        class="btn-mini-delete" 
+                        (click)="solicitarEliminarComprobante(comp, $event)" 
+                        title="Eliminar comprobante con contraseña" 
+                        style="margin-left: 0.4rem; background:#dc3545; color:#fff; border:none; padding:0.35rem 0.75rem; border-radius:6px; cursor:pointer; font-weight: 600;">
+                  🗑️ Eliminar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-open-cat" (click)="toggleHistorial()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Modal para Eliminar Comprobante con Contraseña -->
+  <div class="modal-backdrop modal-backdrop-eliminar" *ngIf="mostrarModalEliminar" (click)="cerrarModalEliminar()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+      <div class="modal-head modal-head-danger">
+        <div>
+          <h2 class="modal-title" style="color: #dc3545;">🗑️ Eliminar Comprobante</h2>
+          <span class="modal-subtitle">Se requiere contraseña de autorización</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="cerrarModalEliminar()">✕</button>
+      </div>
+
+      <div class="modal-body-content" *ngIf="comprobanteAEliminar">
+        <div class="delete-info-alert">
+          <div><b>Comprobante N.°:</b> {{ comprobanteAEliminar.numeroComprobante || 'S/N' }}</div>
+          <div><b>Paciente:</b> {{ comprobanteAEliminar.paciente }} (DNI: {{ comprobanteAEliminar.dni }})</div>
+          <div><b>Total a Cobrar:</b> ${{ comprobanteAEliminar.totalACobrar | number:'1.2-2' }}</div>
+          <small style="color: #dc3545; display: block; margin-top: 0.5rem; font-weight: 600;">
+            ⚠️ Esta acción es permanente. Para confirmar la eliminación, ingrese la contraseña de autorización:
+          </small>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <label style="font-weight: 700; color: #333; display: block; margin-bottom: 0.4rem; font-size: 14px;">
+            Contraseña de Autorización:
+          </label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input 
+              [type]="mostrarPassEliminar ? 'text' : 'password'" 
+              [(ngModel)]="passwordEliminar" 
+              (keyup.enter)="confirmarEliminarComprobante()"
+              placeholder="Ingrese su contraseña o clave maestra..." 
+              class="form-control" 
+              style="flex: 1;"
+              autofocus>
+            <button type="button" class="btn-toggle-eye" (click)="toggleMostrarPassEliminar()" title="Mostrar u ocultar">
+              {{ mostrarPassEliminar ? '🙈' : '👁️' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-cancel" (click)="cerrarModalEliminar()">
+          Cancelar
+        </button>
+        <button type="button" class="btn-action btn-confirm-delete" (click)="confirmarEliminarComprobante()" [disabled]="eliminandoComprobante">
+          {{ eliminandoComprobante ? 'Eliminando...' : 'Confirmar Eliminación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Modal para Agregar / Editar Medicamento -->
+  <div class="modal-backdrop modal-backdrop-med" *ngIf="mostrarModalMed" (click)="cerrarModalMed()">
+    <div class="modal-box modal-box-sm" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">{{ modoEdicionMed ? '✏️ Modificar Medicamento' : '➕ Nuevo Medicamento' }}</h2>
+          <span class="modal-subtitle">Actualice los datos en el catálogo oficial de farmacia</span>
+        </div>
+        <button type="button" class="btn-close-modal" (click)="cerrarModalMed()">✕</button>
+      </div>
+
+      <div class="modal-body-content">
+        <div style="margin-bottom: 1rem;">
+          <label style="font-weight: 700; color: var(--azul); display: block; margin-bottom: 0.3rem;">Número de Ítem</label>
+          <input type="number" [(ngModel)]="medSeleccionado.item" class="form-control">
+        </div>
+        <div style="margin-bottom: 1rem;">
+          <label style="font-weight: 700; color: var(--azul); display: block; margin-bottom: 0.3rem;">Nombre del Medicamento / Presentación</label>
+          <input type="text" [(ngModel)]="medSeleccionado.nombre" placeholder="Ej: Amoxicilina 500mg" class="form-control">
+        </div>
+        <div style="margin-bottom: 1rem;">
+          <label style="font-weight: 700; color: var(--azul); display: block; margin-bottom: 0.3rem;">Precio Unitario ($)</label>
+          <input type="number" step="0.01" [(ngModel)]="medSeleccionado.precio" class="form-control">
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn-action btn-cancel" (click)="cerrarModalMed()">Cancelar</button>
+        <button type="button" class="btn-action btn-save" (click)="guardarMedicamento()" [disabled]="guardandoMed">
+          {{ guardandoMed ? 'Guardando...' : (modoEdicionMed ? 'Actualizar Medicamento' : 'Crear Medicamento') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  </div>

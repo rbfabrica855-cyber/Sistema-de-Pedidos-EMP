@@ -1,0 +1,9 @@
+<button  routerLink="/{{accion}}" routerLinkActive="active" ariaCurrentWhenActive="page" class="option-card" [ngStyle]="{'background-color' : color, 'outline-color' : color}">
+    <div class="option-title-container">        
+        <span class="material-symbols-rounded option-icon">{{icono}}</span>   
+        <h3 class="option-title">{{titulo}}</h3>
+    </div>
+    <p class="option-description">
+        {{descripcion}}
+    </p>
+</button>

@@ -1,0 +1,229 @@
+.etiquetas-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 4rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: var(--fondoCard);
+  border: 1px solid var(--bordeOscuro);
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.5rem;
+  color: #f8fafc;
+}
+
+.btn-volver,
+.btn-imprimir {
+  width: auto;
+  padding: 0.65rem 1.2rem;
+  font-weight: 700;
+  border-radius: 8px;
+}
+
+.btn-volver {
+  background: var(--azulO);
+  color: #f8fafc;
+}
+
+.btn-imprimir {
+  background: var(--verde);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.btn-imprimir .material-symbols-rounded {
+  width: auto;
+  color: inherit;
+}
+
+.toolbar-controls {
+  width: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ctrl-item,
+.ctrl-check {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.ctrl-item span,
+.ctrl-check span {
+  width: auto;
+}
+
+.ctrl-item select {
+  width: auto;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.95rem;
+}
+
+.ctrl-check input {
+  width: auto;
+  margin: 0;
+  transform: scale(1.2);
+}
+
+.etiquetas-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.etiquetas-grid.modo-doble {
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+}
+
+.etiquetas-grid.modo-termica {
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+}
+
+.etiqueta-card {
+  background: #fff;
+  border: 3px solid #222;
+  border-radius: 16px;
+  padding: 1.4rem 1.6rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.etq-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  border-bottom: 2px solid #e5e0d8;
+  padding-bottom: 0.7rem;
+}
+
+.etq-cliente {
+  width: auto;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #111;
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+.etq-badges {
+  width: auto;
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.etq-num,
+.etq-suc {
+  width: auto;
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.etq-num {
+  background: var(--azul);
+  color: #fff;
+}
+
+.etq-suc {
+  background: var(--celesteC);
+  color: var(--azul);
+}
+
+.etq-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+
+.etq-material {
+  width: auto;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #333;
+}
+
+.etq-medida-grande {
+  width: auto;
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: var(--azul);
+  background: var(--amarilloC);
+  padding: 0.25rem 0.8rem;
+  border-radius: 8px;
+}
+
+.etq-diagrama {
+  margin: 0.8rem auto;
+  display: flex;
+  justify-content: center;
+}
+
+.etq-svg {
+  max-width: 440px;
+  height: auto;
+}
+
+.etq-canto-bar {
+  text-align: center;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  background: #f1efec;
+  color: #555;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.etq-canto-bar.con-canto {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 2px solid #dc2626;
+}
+
+.etq-canto-bar span,
+.etq-canto-bar strong {
+  width: auto;
+  color: inherit;
+}
+
+.estado-msg {
+  padding: 3rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .etiquetas-page {
+    padding: 0;
+    max-width: 100%;
+  }
+
+  .etiqueta-card {
+    box-shadow: none;
+    border-width: 2px;
+  }
+}

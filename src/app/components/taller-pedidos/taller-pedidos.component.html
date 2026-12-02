@@ -1,0 +1,282 @@
+<app-nav></app-nav>
+
+<div class="taller-container">
+  <header class="taller-header">
+    <div>
+      <h1>Tablero de Pedidos y Taller</h1>
+      <p class="subtitulo">
+        Usuario: <strong>{{ _loginService.userLogged() || 'Operador' }}</strong>
+        @if (_loginService.sucursalLogged()) {
+          <span class="badge-sucursal">Sucursal {{ _loginService.sucursalLogged() }}</span>
+        }
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-accion btn-lote-pend" [disabled]="descargandoLote || pendientesDescargaCount === 0" (click)="descargarLote(true)">
+        <span class="material-symbols-rounded">download</span>
+        Descargar Pendientes ({{ pendientesDescargaCount }})
+      </button>
+      <button class="btn-accion btn-lote-todos" [disabled]="descargandoLote || pedidos.length === 0" (click)="descargarLote(false)">
+        <span class="material-symbols-rounded">folder_zip</span>
+        Descargar Todos ({{ pedidos.length }})
+      </button>
+      <button class="btn-accion btn-importar" routerLink="/pasaje-pedidos">
+        <span class="material-symbols-rounded">upload_file</span>
+        Pasar Pedidos (XML / EMF)
+      </button>
+    </div>
+  </header>
+
+  <section class="kpis-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">Pedidos mostrados</span>
+      <strong class="kpi-value">{{ pedidos.length }}</strong>
+    </div>
+    <div class="kpi-card kpi-ok">
+      <span class="kpi-label">Pendientes de descargar</span>
+      <strong class="kpi-value">{{ pendientesDescargaCount }}</strong>
+    </div>
+    <div class="kpi-card kpi-warn">
+      <span class="kpi-label">Cortes pendientes / en curso</span>
+      <strong class="kpi-value">{{ pendientesCorteCount }}</strong>
+    </div>
+    <div class="kpi-card kpi-info">
+      <span class="kpi-label">Cantos por pegar</span>
+      <strong class="kpi-value">{{ pendientesCantoCount }}</strong>
+    </div>
+  </section>
+
+  <section class="filtros-bar">
+    <div class="filtro-item">
+      <label>Buscar cliente / material / N°</label>
+      <input type="text" [(ngModel)]="busqueda" (keyup.enter)="cargarPedidos()" placeholder="Ej: Lucía, MDF Blanco, PED-0001" />
+    </div>
+    <div class="filtro-item">
+      <label>Sucursal</label>
+      <select [(ngModel)]="filtroSucursal" (change)="cargarPedidos()">
+        <option value="Todas">Todas</option>
+        <option value="Rio Blanco">Rio Blanco</option>
+        <option value="Iriarte">Iriarte</option>
+      </select>
+    </div>
+    <div class="filtro-item">
+      <label>Descarga</label>
+      <select [(ngModel)]="filtroDescarga" (change)="cargarPedidos()">
+        <option value="Todos">Todos</option>
+        <option value="Pendientes">Pendientes de descargar</option>
+        <option value="Descargados">Ya descargados</option>
+      </select>
+    </div>
+    <div class="filtro-item">
+      <label>Cortes</label>
+      <select [(ngModel)]="filtroCortes" (change)="cargarPedidos()">
+        <option value="Todos">Todos</option>
+        <option value="Pendiente">Pendiente</option>
+        <option value="En corte">En corte</option>
+        <option value="Listo">Listo</option>
+      </select>
+    </div>
+    <div class="filtro-item">
+      <label>Cantos</label>
+      <select [(ngModel)]="filtroCantos" (change)="cargarPedidos()">
+        <option value="Todos">Todos</option>
+        <option value="Pendiente">Pendiente</option>
+        <option value="En pegado">En pegado</option>
+        <option value="Listo">Listo</option>
+        <option value="No lleva">No lleva</option>
+      </select>
+    </div>
+    <div class="filtro-item">
+      <label>Entrega</label>
+      <select [(ngModel)]="filtroEntrega" (change)="cargarPedidos()">
+        <option value="Todos">Todos</option>
+        <option value="En taller">En taller</option>
+        <option value="Listo para retirar">Listo para retirar</option>
+        <option value="Entregado">Entregado</option>
+      </select>
+    </div>
+    <button class="btn-filtrar" (click)="cargarPedidos()">Buscar</button>
+  </section>
+
+  @if (cargando) {
+    <div class="estado-vacio">Cargando pedidos...</div>
+  } @else if (gruposPorDia.length === 0) {
+    <div class="estado-vacio">
+      <p>No hay pedidos con estos filtros todavía.</p>
+      <button class="btn-accion btn-importar" routerLink="/pasaje-pedidos">Pasar pedidos desde XML / EMF</button>
+    </div>
+  } @else {
+    <div class="dias-lista">
+      @for (grupo of gruposPorDia; track grupo.fecha) {
+        <section class="dia-bloque">
+          <div class="dia-header">
+            <button class="dia-titulo-btn" (click)="toggleDia(grupo.fecha)">
+              <span class="material-symbols-rounded">
+                {{ diasColapsados.has(grupo.fecha) ? 'expand_more' : 'expand_less' }}
+              </span>
+              <span class="material-symbols-rounded">calendar_today</span>
+              <strong>Día {{ grupo.fecha }}</strong>
+              <span class="dia-count">{{ grupo.pedidos.length }} pedido(s)</span>
+              @if (grupo.pendientesDescarga > 0) {
+                <span class="dia-pend-badge">{{ grupo.pendientesDescarga }} sin descargar</span>
+              } @else {
+                <span class="dia-ok-badge">Todos descargados ✓</span>
+              }
+            </button>
+
+            <div class="dia-actions">
+              @if (grupo.pendientesDescarga > 0) {
+                <button class="btn-sm btn-descargar" [disabled]="descargandoLote" (click)="descargarLote(true, grupo.fecha)">
+                  <span class="material-symbols-rounded">download</span>
+                  Pendientes del día ({{ grupo.pendientesDescarga }})
+                </button>
+              }
+              <button class="btn-sm btn-etiquetas" [disabled]="descargandoLote" (click)="descargarLote(false, grupo.fecha)">
+                <span class="material-symbols-rounded">folder_zip</span>
+                Todo el día (.zip)
+              </button>
+            </div>
+          </div>
+
+          @if (!diasColapsados.has(grupo.fecha)) {
+            <div class="pedidos-lista">
+              @for (p of grupo.pedidos; track p._id) {
+                <article class="pedido-card">
+                  <div class="pedido-top">
+                    <div class="pedido-ident">
+                      <span class="num-badge">{{ p.numeroPedido }}</span>
+                      <span class="suc-badge" [class.iriarte]="p.sucursal === 'Iriarte'">
+                        {{ p.sucursalOrigen || 'Iriarte' }} → {{ p.sucursal }}
+                      </span>
+                      @if (p.descargadoPorRioBlanco) {
+                        <span class="descargado-badge">Descargado ✓</span>
+                      } @else {
+                        <span class="pendiente-desc-badge">Sin descargar</span>
+                      }
+                      <span class="fecha-txt">{{ p.fechaPedido }}</span>
+                    </div>
+                    <div class="pedido-btns">
+                      <button class="btn-sm btn-descargar" (click)="descargarCarpeta(p)">
+                        <span class="material-symbols-rounded">folder_zip</span>
+                        Descargar Carpeta (.zip)
+                      </button>
+                      <button class="btn-sm btn-etiquetas" [routerLink]="['/etiquetas', p._id]">
+                        <span class="material-symbols-rounded">qr_code_2</span>
+                        Ver Etiquetas Grandes ({{ p.piezas.length }})
+                      </button>
+                      <button class="btn-sm btn-detalle" (click)="toggleDespiece(p._id)">
+                        {{ expandidos.has(p._id || '') ? 'Ocultar piezas' : 'Ver piezas' }}
+                      </button>
+                      <button class="btn-sm btn-borrar" (click)="eliminar(p)" title="Eliminar">
+                        <span class="material-symbols-rounded">delete</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="pedido-main">
+                    <div>
+                      <h2>{{ p.cliente }}</h2>
+                      <p class="material-txt">{{ p.material }}</p>
+                      <p class="meta-txt">
+                        <strong>{{ p.cantidadPlacas }}</strong> placa(s) ({{ p.placaLargoMm }} × {{ p.placaAnchoMm }} mm)
+                        · <strong>{{ totalPiezas(p) }}</strong> piezas totales
+                        @if (p.observaciones) {
+                          · <em>Obs: {{ p.observaciones }}</em>
+                        }
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="estados-grid">
+                    <div class="estado-box">
+                      <span class="estado-titulo">1. Cortes</span>
+                      <div class="estado-pills">
+                        @for (st of ['Pendiente', 'En corte', 'Listo']; track st) {
+                          <button
+                            class="pill-btn"
+                            [class.activo-pendiente]="p.estadoCortes === st && st === 'Pendiente'"
+                            [class.activo-proceso]="p.estadoCortes === st && st === 'En corte'"
+                            [class.activo-listo]="p.estadoCortes === st && st === 'Listo'"
+                            (click)="cambiarCortes(p, $any(st))"
+                          >
+                            {{ st }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="estado-box">
+                      <span class="estado-titulo">2. Pegado de Cantos</span>
+                      @if (!p.llevaCantos && p.estadoCantos === 'No lleva') {
+                        <span class="no-lleva-tag">Sin cantos</span>
+                      } @else {
+                        <div class="estado-pills">
+                          @for (st of ['Pendiente', 'En pegado', 'Listo', 'No lleva']; track st) {
+                            <button
+                              class="pill-btn"
+                              [class.activo-pendiente]="p.estadoCantos === st && st === 'Pendiente'"
+                              [class.activo-proceso]="p.estadoCantos === st && st === 'En pegado'"
+                              [class.activo-listo]="p.estadoCantos === st && st === 'Listo'"
+                              [class.activo-neutro]="p.estadoCantos === st && st === 'No lleva'"
+                              (click)="cambiarCantos(p, $any(st))"
+                            >
+                              {{ st }}
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <div class="estado-box">
+                      <span class="estado-titulo">3. Entrega</span>
+                      <div class="estado-pills">
+                        @for (st of ['En taller', 'Listo para retirar', 'Entregado']; track st) {
+                          <button
+                            class="pill-btn"
+                            [class.activo-neutro]="p.estadoEntrega === st && st === 'En taller'"
+                            [class.activo-proceso]="p.estadoEntrega === st && st === 'Listo para retirar'"
+                            [class.activo-listo]="p.estadoEntrega === st && st === 'Entregado'"
+                            (click)="cambiarEntrega(p, $any(st))"
+                          >
+                            {{ st }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (expandidos.has(p._id || '')) {
+                    <div class="despiece-tabla-wrap">
+                      <table class="despiece-tabla">
+                        <thead>
+                          <tr>
+                            <th>#</th>
+                            <th>Cant.</th>
+                            <th>Medidas (mm)</th>
+                            <th>Canto</th>
+                            <th>Lados con canto</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (pz of p.piezas; track $index) {
+                            <tr>
+                              <td>{{ pz.numero || $index + 1 }}</td>
+                              <td><strong>{{ pz.cantidad }}</strong></td>
+                              <td>{{ pz.largoMm }} × {{ pz.anchoMm }}</td>
+                              <td>{{ pz.cantoNombre || '—' }}</td>
+                              <td>{{ resumenBordes(pz.bordes) }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>

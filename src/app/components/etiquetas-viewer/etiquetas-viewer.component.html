@@ -1,0 +1,156 @@
+<div class="no-print">
+  <app-nav></app-nav>
+</div>
+
+<div class="etiquetas-page">
+  <div class="toolbar no-print">
+    <button class="btn-volver" routerLink="/taller">&lt; Volver al Tablero</button>
+
+    <div class="toolbar-controls">
+      <label class="ctrl-item">
+        <span>Tamaño:</span>
+        <select [(ngModel)]="formato">
+          <option value="grande">Grande (1 por fila)</option>
+          <option value="doble">Mediana (2 por fila)</option>
+          <option value="termica">Etiqueta Térmica 10×15</option>
+        </select>
+      </label>
+
+      <label class="ctrl-check">
+        <input type="checkbox" [(ngModel)]="expandirUnidades" (change)="regenerarEtiquetas()" />
+        <span>1 etiqueta por cada unidad (en lugar de agrupar)</span>
+      </label>
+
+      <button class="btn-imprimir" (click)="imprimir()">
+        <span class="material-symbols-rounded">print</span>
+        Imprimir Etiquetas ({{ etiquetas.length }})
+      </button>
+    </div>
+  </div>
+
+  @if (cargando) {
+    <div class="estado-msg">Cargando etiquetas...</div>
+  } @else if (!pedido) {
+    <div class="estado-msg">Pedido no encontrado.</div>
+  } @else {
+    <div class="etiquetas-grid" [class.modo-doble]="formato === 'doble'" [class.modo-termica]="formato === 'termica'">
+      @for (etq of etiquetas; track $index) {
+        <div class="etiqueta-card">
+          <div class="etq-header">
+            <div class="etq-cliente">{{ pedido.cliente }}</div>
+            <div class="etq-badges">
+              <span class="etq-num">{{ pedido.numeroPedido }}</span>
+              <span class="etq-suc">{{ pedido.sucursal }}</span>
+            </div>
+          </div>
+
+          <div class="etq-sub">
+            <span class="etq-material">{{ pedido.material }}</span>
+            <span class="etq-medida-grande">
+              @if (etq.copiaIndice) {
+                Pieza {{ etq.copiaIndice }}/{{ etq.copiaTotal }} · {{ etq.pieza.largoMm }} × {{ etq.pieza.anchoMm }} mm
+              } @else {
+                {{ etq.pieza.cantidad }} de {{ etq.pieza.largoMm }} × {{ etq.pieza.anchoMm }} mm
+              }
+            </span>
+          </div>
+
+          <div class="etq-diagrama">
+            <svg viewBox="0 0 360 220" class="etq-svg">
+              <!-- Rectángulo base de la pieza -->
+              <rect
+                [attr.x]="etq.svgX"
+                [attr.y]="etq.svgY"
+                [attr.width]="etq.svgRectW"
+                [attr.height]="etq.svgRectH"
+                fill="#ffffff"
+                stroke="#2b2623"
+                stroke-width="2.5"
+              />
+
+              <!-- Bordes rojos donde lleva canto -->
+              @if (etq.pieza.bordes.top) {
+                <line
+                  [attr.x1]="etq.svgX + 4"
+                  [attr.y1]="etq.svgY + 8"
+                  [attr.x2]="etq.svgX + etq.svgRectW - 4"
+                  [attr.y2]="etq.svgY + 8"
+                  stroke="#dc2626"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+              }
+              @if (etq.pieza.bordes.bottom) {
+                <line
+                  [attr.x1]="etq.svgX + 4"
+                  [attr.y1]="etq.svgY + etq.svgRectH - 8"
+                  [attr.x2]="etq.svgX + etq.svgRectW - 4"
+                  [attr.y2]="etq.svgY + etq.svgRectH - 8"
+                  stroke="#dc2626"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+              }
+              @if (etq.pieza.bordes.left) {
+                <line
+                  [attr.x1]="etq.svgX + 8"
+                  [attr.y1]="etq.svgY + 4"
+                  [attr.x2]="etq.svgX + 8"
+                  [attr.y2]="etq.svgY + etq.svgRectH - 4"
+                  stroke="#dc2626"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+              }
+              @if (etq.pieza.bordes.right) {
+                <line
+                  [attr.x1]="etq.svgX + etq.svgRectW - 8"
+                  [attr.y1]="etq.svgY + 4"
+                  [attr.x2]="etq.svgX + etq.svgRectW - 8"
+                  [attr.y2]="etq.svgY + etq.svgRectH - 4"
+                  stroke="#dc2626"
+                  stroke-width="7"
+                  stroke-linecap="round"
+                />
+              }
+
+              <!-- Medida abajo (Largo) -->
+              <text
+                [attr.x]="etq.svgX + etq.svgRectW / 2"
+                [attr.y]="etq.svgY + etq.svgRectH + 22"
+                text-anchor="middle"
+                font-size="18"
+                font-weight="800"
+                fill="#111"
+              >
+                {{ etq.pieza.largoMm }}
+              </text>
+
+              <!-- Medida derecha (Ancho) -->
+              <text
+                [attr.x]="etq.svgX + etq.svgRectW + 12"
+                [attr.y]="etq.svgY + etq.svgRectH / 2 + 6"
+                text-anchor="start"
+                font-size="18"
+                font-weight="800"
+                fill="#111"
+              >
+                {{ etq.pieza.anchoMm }}
+              </text>
+            </svg>
+          </div>
+
+          <div class="etq-canto-bar" [class.con-canto]="etq.pieza.cantoNombre || etq.pieza.bordes.top || etq.pieza.bordes.bottom || etq.pieza.bordes.left || etq.pieza.bordes.right">
+            @if (etq.pieza.cantoNombre) {
+              <span>CANTO: <strong>{{ etq.pieza.cantoNombre }}</strong></span>
+            } @else if (etq.pieza.bordes.top || etq.pieza.bordes.bottom || etq.pieza.bordes.left || etq.pieza.bordes.right) {
+              <span>LLEVA CANTO (VER LÍNEA ROJA)</span>
+            } @else {
+              <span>SIN CANTO</span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
