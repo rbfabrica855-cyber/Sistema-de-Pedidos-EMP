@@ -5,13 +5,14 @@ const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../utils/jwtSecret');
 
 // Extraer usuario del token si está presente (no bloqueante)
 exports.extractUserIfPresent = (req, res, next) => {
     const token = req.headers['authorization'];
     if (token) {
         try {
-            const payload = jwt.verify(token, process.env.JWT_SECRET);
+            const payload = jwt.verify(token, getJwtSecret());
             req.userId = payload.paciente_id;
             req.userRol = payload.paciente_rol;
         } catch (err) {

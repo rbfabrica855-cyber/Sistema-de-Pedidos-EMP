@@ -4,6 +4,7 @@ const Paciente = require('../models/Paciente');
 const Turno = require('../models/Turno');
 const wpp = require('../controllers/whatsappController');
 const emailService = require('../utils/email');
+const { getJwtSecret } = require('../utils/jwtSecret');
 require('dotenv').config();
 
 exports.crearPaciente = async(req,res) => {
@@ -382,7 +383,6 @@ exports.register = async(req,res) => {
         }
 }
 
-const SECRET_KEY = process.env.JWT_SECRET;
 
 exports.requestPasswordReset = async (req, res) => {
     const { dni, number } = req.body;
@@ -406,7 +406,7 @@ exports.requestPasswordReset = async (req, res) => {
     }
   
     // Genera un token con el ID del usuario y una expiración de 1 hora
-    const token = jwt.sign({ userId: paciente._id }, SECRET_KEY, { expiresIn: '1h' });
+    const token = jwt.sign({ userId: paciente._id }, getJwtSecret(), { expiresIn: '1h' });
   
     // Guarda el token en la base de datos
     paciente.resetPasswordToken = token;
@@ -439,7 +439,7 @@ exports.resetPassword = async(req, res) => {
 
     try {
         // Verifica el token nuevamente
-        const decoded = jwt.verify(token, SECRET_KEY); 
+        const decoded = jwt.verify(token, getJwtSecret()); 
         
         const paciente = await Paciente.findOne({
             _id: decoded.userId,
@@ -564,5 +564,5 @@ function createToken(paciente){
         paciente_sucursal:paciente.sucursal || '',
         paciente_nombre:paciente.nombre || ''
     }
-    return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '8h' });
+    return jwt.sign(payload, getJwtSecret(), { expiresIn: '8h' });
 }

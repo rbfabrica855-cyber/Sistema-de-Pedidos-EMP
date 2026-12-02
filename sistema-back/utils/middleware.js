@@ -1,4 +1,6 @@
-const jwt = require('jsonwebtoken')
+const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('./jwtSecret');
+
 const checkToken=(req,res,next)=> {
     if(!req.headers['authorization']){
         return res.status(401).json({
@@ -8,7 +10,7 @@ const checkToken=(req,res,next)=> {
     const token = req.headers['authorization'];
     let payload;
     try{
-        payload = jwt.verify(token, process.env.JWT_SECRET);
+        payload = jwt.verify(token, getJwtSecret());
         req.userId = payload.paciente_id;
         req.userRol = payload.paciente_rol;
         req.userSucursal = payload.paciente_sucursal || '';
