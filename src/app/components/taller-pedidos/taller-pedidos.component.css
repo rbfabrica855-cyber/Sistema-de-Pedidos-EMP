@@ -85,6 +85,11 @@
   color: #fff;
 }
 
+.btn-escaner {
+  background: #7c3aed;
+  color: #fff;
+}
+
 .dias-lista {
   display: flex;
   flex-direction: column;

@@ -222,7 +222,13 @@ exports.obtenerPedidoPorId = async (req, res) => {
 // Lectura pública reducida para abrir la etiqueta al escanear el QR desde celular
 exports.obtenerEtiquetaPublica = async (req, res) => {
   try {
-    const pedido = await PedidoCorte.findById(req.params.id).select(
+    const raw = String(req.params.id || '').trim();
+    const mongoose = require('mongoose');
+    const filtro = mongoose.Types.ObjectId.isValid(raw)
+      ? { _id: raw }
+      : { numeroPedido: new RegExp(`^${raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') };
+
+    const pedido = await PedidoCorte.findOne(filtro).select(
       'numeroPedido cliente sucursal sucursalOrigen fechaPedido material espesorMm placaLargoMm placaAnchoMm cantidadPlacas llevaCantos estadoCortes estadoCantos estadoEntrega observaciones versionPedido piezas'
     );
     if (!pedido) return res.status(404).json({ msg: 'Pedido no encontrado' });
@@ -511,18 +517,56 @@ exports.crearPedidoManual = async (req, res) => {
 
 exports.actualizarEstado = async (req, res) => {
   try {
-    const update = {};
-    if (req.body.estadoCortes) update.estadoCortes = req.body.estadoCortes;
-    if (req.body.estadoCantos) update.estadoCantos = req.body.estadoCantos;
-    if (req.body.estadoEntrega) update.estadoEntrega = req.body.estadoEntrega;
-    if (req.body.sucursal) update.sucursal = req.body.sucursal;
-    if (req.body.observaciones !== undefined) update.observaciones = req.body.observaciones;
-
-    const pedido = await PedidoCorte.findByIdAndUpdate(req.params.id, update, { new: true }).select(
-      '-archivosOriginales'
-    );
+    const pedido = await PedidoCorte.findById(req.params.id).select('-archivosOriginales');
     if (!pedido) return res.status(404).json({ msg: 'Pedido no encontrado' });
 
+    if (req.body.estadoCortes) pedido.estadoCortes = req.body.estadoCortes;
+    if (req.body.estadoCantos) pedido.estadoCantos = req.body.estadoCantos;
+    if (req.body.estadoEntrega) pedido.estadoEntrega = req.body.estadoEntrega;
+    if (req.body.sucursal) pedido.sucursal = req.body.sucursal;
+    if (req.body.observaciones !== undefined) pedido.observaciones = req.body.observaciones;
+
+    if (req.body.piezaNumero !== undefined && Array.isArray(pedido.piezas) && pedido.piezas.length > 0) {
+      const targetNum = Number(req.body.piezaNumero);
+      const pieza =
+        pedido.piezas.find((pz) => Number(pz.numero) === targetNum) ||
+        (targetNum >= 1 && targetNum <= pedido.piezas.length ? pedido.piezas[targetNum - 1] : null);
+
+      if (pieza) {
+        if (typeof req.body.corteListo === 'boolean') {
+          pieza.corteListo = req.body.corteListo;
+          if (!req.body.estadoCortes) {
+            const todasCortadas = pedido.piezas.every((pz) => Boolean(pz.corteListo));
+            if (todasCortadas) pedido.estadoCortes = 'Listo';
+            else if (pedido.piezas.some((pz) => Boolean(pz.corteListo)) && pedido.estadoCortes === 'Pendiente') {
+              pedido.estadoCortes = 'En corte';
+            }
+          }
+        }
+
+        if (typeof req.body.cantoListo === 'boolean') {
+          pieza.cantoListo = req.body.cantoListo;
+          if (!req.body.estadoCantos) {
+            const conCanto = pedido.piezas.filter(
+              (pz) =>
+                Boolean(pz.cantoNombre) ||
+                pz.bordes?.top ||
+                pz.bordes?.bottom ||
+                pz.bordes?.left ||
+                pz.bordes?.right
+            );
+            const listaEval = conCanto.length > 0 ? conCanto : pedido.piezas;
+            const todasPegadas = listaEval.every((pz) => Boolean(pz.cantoListo));
+            if (todasPegadas) pedido.estadoCantos = 'Listo';
+            else if (listaEval.some((pz) => Boolean(pz.cantoListo)) && pedido.estadoCantos === 'Pendiente') {
+              pedido.estadoCantos = 'En pegado';
+            }
+          }
+        }
+      }
+    }
+
+    await pedido.save();
     res.json({ status: '1', msg: 'Estado actualizado', pedido });
   } catch (error) {
     res.status(500).json({ msg: 'Error al actualizar estado', error: error.message });

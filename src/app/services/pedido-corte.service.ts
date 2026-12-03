@@ -100,7 +100,11 @@ export class PedidoCorteService {
 
   actualizarEstado(
     id: string,
-    estado: Partial<Pick<PedidoCorte, 'estadoCortes' | 'estadoCantos' | 'estadoEntrega' | 'sucursal' | 'observaciones'>>
+    estado: Partial<Pick<PedidoCorte, 'estadoCortes' | 'estadoCantos' | 'estadoEntrega' | 'sucursal' | 'observaciones'>> & {
+      piezaNumero?: number;
+      corteListo?: boolean;
+      cantoListo?: boolean;
+    }
   ): Observable<any> {
     return this.http.patch<any>(`${this.url}/${id}/estado`, estado, this.headers());
   }

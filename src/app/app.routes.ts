@@ -36,6 +36,7 @@ import { PasajePedidosComponent } from './components/pasaje-pedidos/pasaje-pedid
 import { EtiquetasViewerComponent } from './components/etiquetas-viewer/etiquetas-viewer.component';
 import { SeguimientoClientesComponent } from './components/seguimiento-clientes/seguimiento-clientes.component';
 import { PedidoEstadoQrComponent } from './components/pedido-estado-qr/pedido-estado-qr.component';
+import { EscanerQrComponent } from './components/escaner-qr/escaner-qr.component';
 
 export const routes: Routes = [
     {path: '', component:BodyComponent},
@@ -81,5 +82,6 @@ export const routes: Routes = [
     { path: 'pasaje-pedidos', component: PasajePedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'etiquetas/:id', component: EtiquetasViewerComponent },
     { path: 'pedido-estado/:id', component: PedidoEstadoQrComponent },
+    { path: 'escaner', component: EscanerQrComponent },
     { path: 'seguimiento', component: SeguimientoClientesComponent }
 ];
