@@ -77,6 +77,8 @@ const PedidoCorteSchema = new mongoose.Schema(
     tieneArchivos: { type: Boolean, default: false },
     descargadoPorRioBlanco: { type: Boolean, default: false },
     fechaDescarga: { type: Date },
+    versionPedido: { type: Number, default: 1 },
+    fechaUltimaModificacion: { type: Date },
     archivosOriginales: {
       xmlNombre: { type: String, default: '' },
       xmlContenido: { type: String, default: '' },

@@ -35,6 +35,7 @@ import { TallerPedidosComponent } from './components/taller-pedidos/taller-pedid
 import { PasajePedidosComponent } from './components/pasaje-pedidos/pasaje-pedidos.component';
 import { EtiquetasViewerComponent } from './components/etiquetas-viewer/etiquetas-viewer.component';
 import { SeguimientoClientesComponent } from './components/seguimiento-clientes/seguimiento-clientes.component';
+import { PedidoEstadoQrComponent } from './components/pedido-estado-qr/pedido-estado-qr.component';
 
 export const routes: Routes = [
     {path: '', component:BodyComponent},
@@ -78,6 +79,7 @@ export const routes: Routes = [
     { path: 'arancelamiento', component: ArancelamientoPageComponent, canActivate: [loginGuardArancelamiento] },
     { path: 'taller', component: TallerPedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'pasaje-pedidos', component: PasajePedidosComponent, canActivate: [loginGuardSucursal] },
-    { path: 'etiquetas/:id', component: EtiquetasViewerComponent, canActivate: [loginGuardSucursal] },
+    { path: 'etiquetas/:id', component: EtiquetasViewerComponent },
+    { path: 'pedido-estado/:id', component: PedidoEstadoQrComponent },
     { path: 'seguimiento', component: SeguimientoClientesComponent }
 ];

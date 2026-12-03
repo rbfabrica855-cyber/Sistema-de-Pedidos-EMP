@@ -4,7 +4,24 @@
 
 <div class="etiquetas-page">
   <div class="toolbar no-print">
-    <button class="btn-volver" routerLink="/taller">&lt; Volver al Tablero</button>
+    <div class="toolbar-nav">
+      @if (loginService.getToken()) {
+        <button class="btn-volver" routerLink="/taller">&lt; Volver al Tablero</button>
+      } @else {
+        <button class="btn-volver" routerLink="/seguimiento">Seguimiento</button>
+      }
+      @if (pedido?._id) {
+        <button class="btn-estado-qr" [routerLink]="['/pedido-estado', pedido?._id]">
+          <span class="material-symbols-rounded">qr_code_scanner</span>
+          Marcar Estado
+        </button>
+      }
+      @if (piezaFiltro !== null && pedido) {
+        <button class="btn-ver-todas" (click)="mostrarTodas()">
+          Pieza #{{ piezaFiltro }} · Ver todas ({{ pedido.piezas.length }})
+        </button>
+      }
+    </div>
 
     <div class="toolbar-controls">
       <label class="ctrl-item">
@@ -149,6 +166,23 @@
               <span>SIN CANTO</span>
             }
           </div>
+
+          @if (etq.qrEtiquetaDataUrl || qrEstadoDataUrl) {
+            <div class="etq-qrs-row">
+              @if (etq.qrEtiquetaDataUrl) {
+                <div class="etq-qr-item">
+                  <img [src]="etq.qrEtiquetaDataUrl" alt="QR Etiqueta" />
+                  <span>VER ETIQUETA (P{{ etq.piezaIndice }})</span>
+                </div>
+              }
+              @if (qrEstadoDataUrl) {
+                <div class="etq-qr-item">
+                  <img [src]="qrEstadoDataUrl" alt="QR Marcar Estado" />
+                  <span>MARCAR ESTADO</span>
+                </div>
+              }
+            </div>
+          }
         </div>
       }
     </div>

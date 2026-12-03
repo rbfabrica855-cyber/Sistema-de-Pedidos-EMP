@@ -18,17 +18,45 @@
   color: #f8fafc;
 }
 
+.toolbar-nav {
+  width: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .btn-volver,
+.btn-estado-qr,
+.btn-ver-todas,
 .btn-imprimir {
   width: auto;
-  padding: 0.65rem 1.2rem;
+  padding: 0.65rem 1.1rem;
   font-weight: 700;
   border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .btn-volver {
   background: var(--azulO);
   color: #f8fafc;
+}
+
+.btn-estado-qr {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.btn-ver-todas {
+  background: #f59e0b;
+  color: #111827;
+}
+
+.btn-estado-qr .material-symbols-rounded {
+  width: auto;
+  color: inherit;
 }
 
 .btn-imprimir {
@@ -204,6 +232,38 @@
 .etq-canto-bar strong {
   width: auto;
   color: inherit;
+}
+
+.etq-qrs-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.etq-qr-item {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.etq-qr-item img {
+  width: 88px;
+  height: 88px;
+  display: block;
+}
+
+.etq-qr-item span {
+  width: auto;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: 0.03em;
 }
 
 .estado-msg {

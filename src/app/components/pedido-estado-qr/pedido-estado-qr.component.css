@@ -1,0 +1,256 @@
+.qr-estado-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3.5rem;
+}
+
+.qr-card {
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 16px;
+  padding: 1.4rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.qr-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.qr-badges,
+.qr-links {
+  width: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.badge-num {
+  width: auto;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 800;
+  padding: 0.3rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.badge-suc {
+  width: auto;
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.badge-mod {
+  width: auto;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  font-weight: 800;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+}
+
+.fecha-txt {
+  width: auto;
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.btn-sec {
+  width: auto;
+  display: inline-block;
+  text-decoration: none;
+  background: #eff6ff;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 8px;
+}
+
+.qr-cliente {
+  margin: 0.3rem 0 0.25rem;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.qr-material {
+  margin: 0;
+  font-weight: 700;
+  color: #b45309;
+  font-size: 0.98rem;
+}
+
+.qr-meta {
+  margin: 0.35rem 0 1rem;
+  color: #334155;
+  font-size: 0.9rem;
+}
+
+.qr-meta strong {
+  width: auto;
+  color: #0f172a;
+}
+
+.login-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+
+.login-box h3 {
+  margin: 0 0 0.3rem;
+  color: #0f172a;
+  font-size: 1.05rem;
+}
+
+.login-hint {
+  margin: 0 0 0.8rem;
+  color: #475569;
+  font-size: 0.88rem;
+}
+
+.login-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.login-grid input {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 1rem;
+  margin: 0;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: #334155;
+  margin-bottom: 0.75rem;
+}
+
+.check-row input,
+.check-row span {
+  width: auto;
+  margin: 0;
+}
+
+.error-txt {
+  color: #b91c1c;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 0.6rem;
+}
+
+.btn-login {
+  background: #1d4ed8;
+  color: #ffffff;
+  font-weight: 800;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+.bloques-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.bloque {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.85rem;
+}
+
+.bloque-titulo {
+  display: block;
+  font-weight: 800;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  margin-bottom: 0.55rem;
+}
+
+.pills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.5rem;
+}
+
+.tap-btn {
+  padding: 0.75rem 0.6rem;
+  border-radius: 10px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-weight: 700;
+  font-size: 0.92rem;
+  border: 2px solid transparent;
+}
+
+.tap-btn.act-pendiente {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.tap-btn.act-proceso {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.tap-btn.act-listo {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.tap-btn.act-neutro {
+  background: #334155;
+  color: #ffffff;
+}
+
+.obs-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.obs-row input {
+  flex: 1;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  margin: 0;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.btn-obs {
+  width: auto;
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+}

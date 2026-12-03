@@ -28,6 +28,24 @@ export class LoginService {
     sessionStorage.removeItem("nombre");
     sessionStorage.removeItem("sucursal");
     sessionStorage.removeItem("username");
+    localStorage.removeItem("emp_token");
+    localStorage.removeItem("emp_rol");
+    localStorage.removeItem("emp_nombre");
+    localStorage.removeItem("emp_sucursal");
+  }
+
+  public guardarSesionMovil(res: any, persistente: boolean): void {
+    if (!res?.token) return;
+    sessionStorage.setItem("token", res.token);
+    sessionStorage.setItem("rol", res.rol || "");
+    sessionStorage.setItem("nombre", res.nombre || "");
+    sessionStorage.setItem("sucursal", res.sucursal || "");
+    if (persistente) {
+      localStorage.setItem("emp_token", res.token);
+      localStorage.setItem("emp_rol", res.rol || "");
+      localStorage.setItem("emp_nombre", res.nombre || "");
+      localStorage.setItem("emp_sucursal", res.sucursal || "");
+    }
   }
 
   public sucursalLogged(): string {
@@ -66,10 +84,6 @@ export class LoginService {
   }
 
   getToken(): any {
-    if (sessionStorage.getItem("token") != null) {
-      return sessionStorage.getItem("token");
-    } else {
-      return "";
-    }
+    return sessionStorage.getItem("token") || localStorage.getItem("emp_token") || "";
   }
 }

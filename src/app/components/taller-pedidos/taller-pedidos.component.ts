@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { firstValueFrom } from 'rxjs';
 import {
   EstadoCantos,
   EstadoCortes,
@@ -11,6 +12,7 @@ import {
 } from '../../models/pedido-corte';
 import { LoginService } from '../../services/login.service';
 import { PedidoCorteService } from '../../services/pedido-corte.service';
+import { leerPaqueteLeptonUnico, PaqueteLeptonLeido } from '../../utils/lepton-files.util';
 import { NavComponent } from '../main-page/nav/nav.component';
 
 export interface GrupoDiaTaller {
@@ -40,6 +42,13 @@ export class TallerPedidosComponent implements OnInit {
   filtroEntrega = 'Todos';
   filtroDescarga = 'Todos';
   busqueda = '';
+
+  // Modal de re-importación XML/EMF para modificar pedido
+  reimportarObjetivo: PedidoCorte | null = null;
+  reimportarPaquete: PaqueteLeptonLeido | null = null;
+  reimportarPreview: any = null;
+  reimportarObs = '';
+  reimportando = false;
 
   constructor(
     private pedidoService: PedidoCorteService,
@@ -241,5 +250,75 @@ export class TallerPedidosComponent implements OnInit {
     if (b?.left) lados.push('Izq');
     if (b?.right) lados.push('Der');
     return lados.length ? lados.join(' + ') : 'Sin canto';
+  }
+
+  abrirReimportar(p: PedidoCorte): void {
+    this.reimportarObjetivo = p;
+    this.reimportarPaquete = null;
+    this.reimportarPreview = null;
+    this.reimportarObs = p.observaciones || '';
+  }
+
+  cerrarReimportar(): void {
+    if (this.reimportando) return;
+    this.reimportarObjetivo = null;
+    this.reimportarPaquete = null;
+    this.reimportarPreview = null;
+  }
+
+  async onArchivosReimportar(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    if (files.length === 0) return;
+
+    const paquete = await leerPaqueteLeptonUnico(files);
+    if (!paquete) {
+      this.toastr.warning('No se encontraron archivos .xml o .emf válidos.');
+      return;
+    }
+
+    this.reimportarPaquete = paquete;
+    try {
+      this.reimportarPreview = await firstValueFrom(
+        this.pedidoService.previsualizarImportacion({
+          xmlContenido: paquete.xmlContenido,
+          tempTxt: paquete.tempTxt,
+          archivosEmf: paquete.archivosEmf,
+          carpetaOrigen: paquete.carpetaOrigen || this.reimportarObjetivo?.carpetaOrigen || '',
+        })
+      );
+    } catch {
+      this.toastr.error('No se pudieron analizar los archivos nuevos.');
+    }
+  }
+
+  confirmarReimportar(): void {
+    if (!this.reimportarObjetivo?._id || !this.reimportarPaquete) return;
+    this.reimportando = true;
+    const objetivo = this.reimportarObjetivo;
+
+    this.pedidoService
+      .reimportarPedido(objetivo._id!, {
+        ...this.reimportarPaquete,
+        observaciones: this.reimportarObs,
+      })
+      .subscribe({
+        next: (res) => {
+          this.reimportando = false;
+          if (res?.pedido) {
+            const idx = this.pedidos.findIndex((x) => x._id === objetivo._id);
+            if (idx >= 0) {
+              this.pedidos[idx] = res.pedido;
+              this.reconstruirGrupos();
+            }
+          }
+          this.toastr.success(res?.msg || `${objetivo.numeroPedido} actualizado.`);
+          this.cerrarReimportar();
+        },
+        error: () => {
+          this.reimportando = false;
+          this.toastr.error('No se pudo re-importar el pedido.');
+        },
+      });
   }
 }

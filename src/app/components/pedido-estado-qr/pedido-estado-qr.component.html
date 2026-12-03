@@ -1,0 +1,134 @@
+<app-nav></app-nav>
+
+<div class="qr-estado-page">
+  @if (cargando) {
+    <div class="qr-card">Cargando pedido...</div>
+  } @else if (!pedido) {
+    <div class="qr-card">
+      <h2>Pedido no encontrado</h2>
+      <a routerLink="/seguimiento" class="btn-sec">Ver tablero público</a>
+    </div>
+  } @else {
+    <div class="qr-card">
+      <div class="qr-top">
+        <div class="qr-badges">
+          <span class="badge-num">{{ pedido.numeroPedido }}</span>
+          <span class="badge-suc">{{ pedido.sucursalOrigen || 'Iriarte' }} → {{ pedido.sucursal }}</span>
+          @if ((pedido.versionPedido || 1) > 1) {
+            <span class="badge-mod">Modificado v{{ pedido.versionPedido }}</span>
+          }
+          <span class="fecha-txt">{{ pedido.fechaPedido }}</span>
+        </div>
+
+        <div class="qr-links">
+          <a [routerLink]="['/etiquetas', pedido._id]" class="btn-sec">Ver Etiqueta</a>
+          <a routerLink="/taller" class="btn-sec">Tablero Taller</a>
+        </div>
+      </div>
+
+      <h1 class="qr-cliente">{{ pedido.cliente }}</h1>
+      <p class="qr-material">{{ pedido.material }}</p>
+      <p class="qr-meta">
+        <strong>{{ pedido.cantidadPlacas }}</strong> placa(s) ·
+        <strong>{{ pedido.piezas.length || 0 }}</strong> renglón(es) de piezas
+      </p>
+
+      @if (!autenticado) {
+        <div class="login-box">
+          <h3>Iniciar sesión para marcar estados</h3>
+          <p class="login-hint">Usá tu usuario de sucursal (ej. <code>rioblanco</code> o <code>iriarte</code>)</p>
+          <div class="login-grid">
+            <input
+              type="text"
+              [(ngModel)]="usuarioLogin"
+              placeholder="Usuario o DNI"
+              autocomplete="username"
+            />
+            <input
+              type="password"
+              [(ngModel)]="passwLogin"
+              placeholder="Contraseña"
+              autocomplete="current-password"
+              (keyup.enter)="iniciarSesionRapida()"
+            />
+          </div>
+          <label class="check-row">
+            <input type="checkbox" [(ngModel)]="recordarMovil" />
+            <span>Recordar sesión en este celular para próximos escaneos</span>
+          </label>
+          @if (errorLogin) {
+            <div class="error-txt">{{ errorLogin }}</div>
+          }
+          <button class="btn-login" [disabled]="autenticando" (click)="iniciarSesionRapida()">
+            {{ autenticando ? 'Ingresando...' : 'Ingresar y desbloquear controles' }}
+          </button>
+        </div>
+      } @else {
+        <div class="bloques-estado">
+          <div class="bloque">
+            <span class="bloque-titulo">1. Cortes</span>
+            <div class="pills-grid">
+              @for (st of ['Pendiente', 'En corte', 'Listo']; track st) {
+                <button
+                  class="tap-btn"
+                  [disabled]="guardando"
+                  [class.act-pendiente]="pedido.estadoCortes === st && st === 'Pendiente'"
+                  [class.act-proceso]="pedido.estadoCortes === st && st === 'En corte'"
+                  [class.act-listo]="pedido.estadoCortes === st && st === 'Listo'"
+                  (click)="marcarCortes($any(st))"
+                >
+                  {{ st }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="bloque">
+            <span class="bloque-titulo">2. Pegado de Cantos</span>
+            <div class="pills-grid">
+              @for (st of ['Pendiente', 'En pegado', 'Listo', 'No lleva']; track st) {
+                <button
+                  class="tap-btn"
+                  [disabled]="guardando"
+                  [class.act-pendiente]="pedido.estadoCantos === st && st === 'Pendiente'"
+                  [class.act-proceso]="pedido.estadoCantos === st && st === 'En pegado'"
+                  [class.act-listo]="pedido.estadoCantos === st && st === 'Listo'"
+                  [class.act-neutro]="pedido.estadoCantos === st && st === 'No lleva'"
+                  (click)="marcarCantos($any(st))"
+                >
+                  {{ st }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="bloque">
+            <span class="bloque-titulo">3. Entrega</span>
+            <div class="pills-grid">
+              @for (st of ['En taller', 'Listo para retirar', 'Entregado']; track st) {
+                <button
+                  class="tap-btn"
+                  [disabled]="guardando"
+                  [class.act-neutro]="pedido.estadoEntrega === st && st === 'En taller'"
+                  [class.act-proceso]="pedido.estadoEntrega === st && st === 'Listo para retirar'"
+                  [class.act-listo]="pedido.estadoEntrega === st && st === 'Entregado'"
+                  (click)="marcarEntrega($any(st))"
+                >
+                  {{ st }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="bloque">
+            <span class="bloque-titulo">Observaciones</span>
+            <div class="obs-row">
+              <input type="text" [(ngModel)]="observacionesEdit" placeholder="Notas del taller..." />
+              <button class="btn-obs" [disabled]="guardando" (click)="guardarObservaciones()">Guardar</button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

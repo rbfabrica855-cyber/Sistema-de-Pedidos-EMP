@@ -54,6 +54,8 @@ export interface PedidoCorte {
   creadoPor?: string;
   tieneArchivos?: boolean;
   descargadoPorRioBlanco?: boolean;
+  versionPedido?: number;
+  fechaUltimaModificacion?: string;
   createdAt?: string;
   updatedAt?: string;
 }

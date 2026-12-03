@@ -13,12 +13,16 @@ export class PedidoCorteService {
   constructor(private http: HttpClient) {}
 
   private headers() {
-    const token = sessionStorage.getItem('token') || '';
+    const token = sessionStorage.getItem('token') || localStorage.getItem('emp_token') || '';
     return {
       headers: new HttpHeaders({
         Authorization: token,
       }),
     };
+  }
+
+  getEtiquetaPublica(id: string): Observable<PedidoCorte> {
+    return this.http.get<PedidoCorte>(`${this.url}/etiqueta-publica/${id}`);
   }
 
   getSeguimientoClientes(q = '', estadoEntrega = 'Todos'): Observable<PedidoCorte[]> {
@@ -52,8 +56,11 @@ export class PedidoCorteService {
   }
 
   descargarCarpetaZip(id: string): Observable<Blob> {
+    const frontendUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    const params = frontendUrl ? new HttpParams().set('frontendUrl', frontendUrl) : undefined;
     return this.http.get(`${this.url}/${id}/descargar`, {
       ...this.headers(),
+      params,
       responseType: 'blob',
     });
   }
@@ -64,10 +71,15 @@ export class PedidoCorteService {
     fechaPedido?: string;
     sucursal?: string;
   }): Observable<Blob> {
-    return this.http.post(`${this.url}/descargar-lote`, opciones, {
-      ...this.headers(),
-      responseType: 'blob',
-    });
+    const frontendUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    return this.http.post(
+      `${this.url}/descargar-lote`,
+      { ...opciones, frontendUrl },
+      {
+        ...this.headers(),
+        responseType: 'blob',
+      }
+    );
   }
 
   previsualizarImportacion(payload: any): Observable<any> {
@@ -76,6 +88,10 @@ export class PedidoCorteService {
 
   importarPedido(payload: any): Observable<any> {
     return this.http.post<any>(`${this.url}/importar`, payload, this.headers());
+  }
+
+  reimportarPedido(id: string, payload: any): Observable<any> {
+    return this.http.put<any>(`${this.url}/${id}/reimportar`, payload, this.headers());
   }
 
   crearManual(payload: Partial<PedidoCorte>): Observable<any> {

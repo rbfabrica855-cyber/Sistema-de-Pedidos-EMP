@@ -148,6 +148,9 @@
                       <span class="suc-badge" [class.iriarte]="p.sucursal === 'Iriarte'">
                         {{ p.sucursalOrigen || 'Iriarte' }} → {{ p.sucursal }}
                       </span>
+                      @if ((p.versionPedido || 1) > 1) {
+                        <span class="modificado-badge">Modificado v{{ p.versionPedido }}</span>
+                      }
                       @if (p.descargadoPorRioBlanco) {
                         <span class="descargado-badge">Descargado ✓</span>
                       } @else {
@@ -159,6 +162,10 @@
                       <button class="btn-sm btn-descargar" (click)="descargarCarpeta(p)">
                         <span class="material-symbols-rounded">folder_zip</span>
                         Descargar Carpeta (.zip)
+                      </button>
+                      <button class="btn-sm btn-reimportar" (click)="abrirReimportar(p)" title="Modificar pedido re-importando XML / EMF">
+                        <span class="material-symbols-rounded">sync</span>
+                        Re-importar XML/EMF
                       </button>
                       <button class="btn-sm btn-etiquetas" [routerLink]="['/etiquetas', p._id]">
                         <span class="material-symbols-rounded">qr_code_2</span>
@@ -277,6 +284,62 @@
           }
         </section>
       }
+    </div>
+  }
+
+  @if (reimportarObjetivo) {
+    <div class="modal-backdrop" (click)="cerrarReimportar()">
+      <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>Re-importar XML / EMF — {{ reimportarObjetivo.numeroPedido }}</h3>
+          <button class="btn-cerrar" (click)="cerrarReimportar()">✕</button>
+        </div>
+
+        <p class="modal-sub">
+          Cliente: <strong>{{ reimportarObjetivo.cliente }}</strong> · Se mantendrá el mismo número
+          <strong>{{ reimportarObjetivo.numeroPedido }}</strong> y volverá a quedar <strong>Sin descargar</strong> para Rio Blanco.
+        </p>
+
+        <div class="modal-upload-row">
+          <label class="upload-pill">
+            <span class="material-symbols-rounded">folder_open</span>
+            Seleccionar Carpeta Lepton
+            <input type="file" webkitdirectory directory multiple (change)="onArchivosReimportar($event)" hidden />
+          </label>
+          <label class="upload-pill sec">
+            <span class="material-symbols-rounded">upload_file</span>
+            Seleccionar archivos (.xml / .emf)
+            <input type="file" multiple accept=".xml,.emf,.txt" (change)="onArchivosReimportar($event)" hidden />
+          </label>
+        </div>
+
+        @if (reimportarPreview) {
+          <div class="preview-box">
+            <div><strong>Material nuevo:</strong> {{ reimportarPreview.material || reimportarObjetivo.material }}</div>
+            <div>
+              <strong>Placas:</strong> {{ reimportarPreview.cantidadPlacas }} ·
+              <strong>Renglones de piezas:</strong> {{ reimportarPreview.piezas?.length || 0 }} ·
+              <strong>EMF adjuntos:</strong> {{ reimportarPaquete?.archivosEmf?.length || 0 }}
+            </div>
+          </div>
+        }
+
+        <label class="obs-label">
+          Observaciones del pedido
+          <input type="text" [(ngModel)]="reimportarObs" placeholder="Notas o cambios realizados..." />
+        </label>
+
+        <div class="modal-actions">
+          <button class="btn-sm btn-detalle" [disabled]="reimportando" (click)="cerrarReimportar()">Cancelar</button>
+          <button
+            class="btn-sm btn-descargar"
+            [disabled]="!reimportarPaquete || reimportando"
+            (click)="confirmarReimportar()"
+          >
+            {{ reimportando ? 'Actualizando...' : 'Confirmar Re-importación' }}
+          </button>
+        </div>
+      </div>
     </div>
   }
 </div>

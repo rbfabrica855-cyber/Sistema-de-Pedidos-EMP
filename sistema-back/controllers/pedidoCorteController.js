@@ -1,6 +1,7 @@
 const PedidoCorte = require('../models/PedidoCorte');
 const { combinarPedidoLepton } = require('../utils/leptonParser');
 const { buildZipBuffer } = require('../utils/zipBuilder');
+const { injectDualQrIntoEmf } = require('../utils/emfQrInjector');
 
 async function generarNumeroPedido() {
   const ultimo = await PedidoCorte.findOne().sort({ createdAt: -1, _id: -1 }).lean();
@@ -25,7 +26,54 @@ function normalizarFechaPedido(fechaInput, carpetaOrigen = '') {
   return `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
 }
 
-function construirEntradasPedido(pedido, prefixFolder = '') {
+function obtenerFrontendUrl(req) {
+  const raw =
+    req?.body?.frontendUrl ||
+    req?.query?.frontendUrl ||
+    req?.headers?.origin ||
+    process.env.FRONTEND_URL ||
+    'https://sistema-de-pedidos-emp.onrender.com';
+  return String(raw).replace(/\/+$/, '');
+}
+
+function extraerNumeroPiezaDeEmf(nombre = '', fallback = 1) {
+  const m = String(nombre).match(/(\d+)\.emf$/i);
+  return m ? Number(m[1]) : fallback;
+}
+
+function prepararDatosLepton(body = {}) {
+  const {
+    xmlNombre = '',
+    xmlContenido = '',
+    archivosEmf = [],
+    tempTxt = '',
+    carpetaOrigen = '',
+    clienteOverride,
+  } = body;
+
+  const parsed = combinarPedidoLepton({ xmlContenido, archivosEmf, tempTxt, carpetaOrigen });
+  const clienteFinal = (clienteOverride || parsed.cliente || '').trim();
+  const huella = `${(carpetaOrigen || '').toLowerCase()}|${clienteFinal.toLowerCase()}|${parsed.material.toLowerCase()}`;
+  const emfSanitizados = (archivosEmf || []).map((e) => ({
+    nombre: e.nombre || 'etiqueta.emf',
+    base64: e.base64 && e.base64.includes(',') ? e.base64.split(',')[1] : e.base64 || '',
+  }));
+  const tieneArchivos = Boolean(xmlContenido) || emfSanitizados.length > 0;
+
+  return {
+    parsed,
+    clienteFinal,
+    huella,
+    emfSanitizados,
+    tieneArchivos,
+    xmlNombre: xmlNombre || `${clienteFinal || 'pedido'}.xml`,
+    xmlContenido,
+    tempTxt,
+    carpetaOrigen,
+  };
+}
+
+function construirEntradasPedido(pedido, prefixFolder = '', frontendUrl = '') {
   const orig = pedido.archivosOriginales || {};
   const folderBase = `${pedido.numeroPedido}_${(pedido.cliente || 'PEDIDO')
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
@@ -49,13 +97,23 @@ function construirEntradasPedido(pedido, prefixFolder = '') {
   }
 
   if (Array.isArray(orig.archivosEmf)) {
-    for (const ef of orig.archivosEmf) {
-      if (!ef || !ef.base64) continue;
+    orig.archivosEmf.forEach((ef, idx) => {
+      if (!ef || !ef.base64) return;
+      const rawEmf = Buffer.from(ef.base64, 'base64');
+      const piezaNum = extraerNumeroPiezaDeEmf(ef.nombre, idx + 1);
+      const emfData = frontendUrl
+        ? injectDualQrIntoEmf(rawEmf, {
+            urlEtiqueta: `${frontendUrl}/etiquetas/${pedido._id}?pieza=${piezaNum}`,
+            urlEstado: `${frontendUrl}/pedido-estado/${pedido._id}`,
+            codigoPedido: pedido.numeroPedido,
+            piezaLabel: `P${piezaNum}`,
+          })
+        : rawEmf;
       entries.push({
         name: `${folderPath}/${ef.nombre || 'etiqueta.emf'}`,
-        data: Buffer.from(ef.base64, 'base64'),
+        data: emfData,
       });
-    }
+    });
   }
 
   if (entries.length === 0) {
@@ -161,6 +219,19 @@ exports.obtenerPedidoPorId = async (req, res) => {
   }
 };
 
+// Lectura pública reducida para abrir la etiqueta al escanear el QR desde celular
+exports.obtenerEtiquetaPublica = async (req, res) => {
+  try {
+    const pedido = await PedidoCorte.findById(req.params.id).select(
+      'numeroPedido cliente sucursal sucursalOrigen fechaPedido material espesorMm placaLargoMm placaAnchoMm cantidadPlacas llevaCantos estadoCortes estadoCantos estadoEntrega observaciones versionPedido piezas'
+    );
+    if (!pedido) return res.status(404).json({ msg: 'Pedido no encontrado' });
+    res.json(pedido);
+  } catch (error) {
+    res.status(500).json({ msg: 'Error al obtener etiqueta del pedido', error: error.message });
+  }
+};
+
 exports.previsualizarImportacion = async (req, res) => {
   try {
     const { xmlContenido, archivosEmf, tempTxt, carpetaOrigen } = req.body;
@@ -186,24 +257,17 @@ exports.previsualizarImportacion = async (req, res) => {
 exports.importarPedido = async (req, res) => {
   try {
     const {
-      xmlNombre = '',
-      xmlContenido = '',
-      archivosEmf = [],
-      tempTxt = '',
-      carpetaOrigen = '',
       sucursal = 'Rio Blanco',
       sucursalOrigen,
-      clienteOverride,
       fechaPedido,
       observaciones = '',
       permitirDuplicado = false,
     } = req.body;
 
-    const parsed = combinarPedidoLepton({ xmlContenido, archivosEmf, tempTxt, carpetaOrigen });
-    const clienteFinal = (clienteOverride || parsed.cliente || '').trim();
+    const datos = prepararDatosLepton(req.body);
+    const { parsed, clienteFinal, huella, emfSanitizados, tieneArchivos, xmlNombre, xmlContenido, tempTxt, carpetaOrigen } = datos;
     const sucursalDestino = sucursal === 'Iriarte' ? 'Iriarte' : 'Rio Blanco';
     const origenSuc = sucursalOrigen || req.userSucursal || 'Iriarte';
-    const huella = `${(carpetaOrigen || '').toLowerCase()}|${clienteFinal.toLowerCase()}|${parsed.material.toLowerCase()}`;
 
     if (!permitirDuplicado && carpetaOrigen) {
       const existente = await PedidoCorte.findOne({ huellaImportacion: huella });
@@ -216,12 +280,6 @@ exports.importarPedido = async (req, res) => {
       }
     }
 
-    const emfSanitizados = (archivosEmf || []).map((e) => ({
-      nombre: e.nombre || 'etiqueta.emf',
-      base64: e.base64 && e.base64.includes(',') ? e.base64.split(',')[1] : e.base64 || '',
-    }));
-
-    const tieneArchivos = Boolean(xmlContenido) || emfSanitizados.length > 0;
     const numeroPedido = await generarNumeroPedido();
     const nuevo = new PedidoCorte({
       numeroPedido,
@@ -245,8 +303,9 @@ exports.importarPedido = async (req, res) => {
       huellaImportacion: huella,
       creadoPor: req.userNombre || origenSuc,
       tieneArchivos,
+      versionPedido: 1,
       archivosOriginales: {
-        xmlNombre: xmlNombre || `${clienteFinal}.xml`,
+        xmlNombre,
         xmlContenido,
         tempTxt,
         archivosEmf: emfSanitizados,
@@ -268,12 +327,88 @@ exports.importarPedido = async (req, res) => {
   }
 };
 
+// Re-importar XML / EMF sobre un pedido existente (modificación de pedido manteniendo PED-XXXX)
+exports.reimportarPedido = async (req, res) => {
+  try {
+    const pedido = await PedidoCorte.findById(req.params.id);
+    if (!pedido) return res.status(404).json({ msg: 'Pedido no encontrado' });
+
+    const datos = prepararDatosLepton({
+      ...req.body,
+      clienteOverride: req.body.clienteOverride || req.body.cliente || pedido.cliente,
+    });
+    const { parsed, clienteFinal, huella, emfSanitizados, tieneArchivos, xmlNombre, xmlContenido, tempTxt, carpetaOrigen } = datos;
+
+    if (!tieneArchivos) {
+      return res.status(400).json({ msg: 'Debes adjuntar al menos el XML o archivos .emf actualizados.' });
+    }
+
+    if (clienteFinal) pedido.cliente = clienteFinal;
+    if (req.body.sucursal === 'Iriarte' || req.body.sucursal === 'Rio Blanco') {
+      pedido.sucursal = req.body.sucursal;
+    }
+    if (req.body.fechaPedido) {
+      pedido.fechaPedido = normalizarFechaPedido(req.body.fechaPedido, carpetaOrigen);
+    } else if (carpetaOrigen) {
+      const fechaDeCarpeta = normalizarFechaPedido('', carpetaOrigen);
+      if (fechaDeCarpeta) pedido.fechaPedido = fechaDeCarpeta;
+    }
+    if (req.body.observaciones !== undefined) {
+      pedido.observaciones = req.body.observaciones;
+    }
+
+    pedido.material = parsed.material || pedido.material;
+    pedido.espesorMm = parsed.espesorMm || pedido.espesorMm;
+    pedido.placaLargoMm = parsed.placaLargoMm || pedido.placaLargoMm;
+    pedido.placaAnchoMm = parsed.placaAnchoMm || pedido.placaAnchoMm;
+    pedido.cantidadPlacas = parsed.cantidadPlacas || pedido.cantidadPlacas;
+    pedido.panelesXml = parsed.panelesXml;
+    pedido.piezas = parsed.piezas;
+    pedido.llevaCantos = parsed.llevaCantos;
+
+    if (!parsed.llevaCantos) {
+      pedido.estadoCantos = 'No lleva';
+    } else if (pedido.estadoCantos === 'No lleva') {
+      pedido.estadoCantos = 'Pendiente';
+    }
+
+    if (carpetaOrigen) pedido.carpetaOrigen = carpetaOrigen;
+    pedido.huellaImportacion = huella;
+    pedido.tieneArchivos = tieneArchivos;
+    pedido.archivosOriginales = {
+      xmlNombre,
+      xmlContenido,
+      tempTxt,
+      archivosEmf: emfSanitizados,
+    };
+    pedido.versionPedido = (pedido.versionPedido || 1) + 1;
+    pedido.fechaUltimaModificacion = new Date();
+    // Al modificarse vuelve a quedar pendiente de descarga para Rio Blanco
+    pedido.descargadoPorRioBlanco = false;
+    pedido.fechaDescarga = null;
+
+    await pedido.save();
+    const pedidoRespuesta = pedido.toObject();
+    delete pedidoRespuesta.archivosOriginales;
+
+    res.json({
+      status: '1',
+      msg: `Pedido ${pedido.numeroPedido} actualizado (v${pedido.versionPedido}). Quedó pendiente para volver a descargar.`,
+      pedido: pedidoRespuesta,
+    });
+  } catch (error) {
+    console.error('Error al reimportar pedido:', error);
+    res.status(500).json({ msg: 'Error al reimportar el pedido', error: error.message });
+  }
+};
+
 exports.descargarCarpetaZip = async (req, res) => {
   try {
     const pedido = await PedidoCorte.findById(req.params.id);
     if (!pedido) return res.status(404).json({ msg: 'Pedido no encontrado' });
 
-    const { folderBase, entries } = construirEntradasPedido(pedido);
+    const frontendUrl = obtenerFrontendUrl(req);
+    const { folderBase, entries } = construirEntradasPedido(pedido, '', frontendUrl);
     const zipBuf = buildZipBuffer(entries);
     pedido.descargadoPorRioBlanco = true;
     pedido.fechaDescarga = new Date();
@@ -309,12 +444,13 @@ exports.descargarLoteZip = async (req, res) => {
       return res.status(404).json({ msg: 'No hay pedidos que coincidan para descargar.' });
     }
 
+    const frontendUrl = obtenerFrontendUrl(req);
     const todasEntradas = [];
     const idsActualizados = [];
 
     for (const p of pedidos) {
       const diaFolder = (p.fechaPedido || 'SIN_FECHA').replace(/[\\/]+/g, '-');
-      const { entries } = construirEntradasPedido(p, diaFolder);
+      const { entries } = construirEntradasPedido(p, diaFolder, frontendUrl);
       todasEntradas.push(...entries);
       idsActualizados.push(p._id);
     }
