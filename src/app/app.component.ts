@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { ThemeService } from './services/theme.service';
 import { RouterLink, RouterLinkActive, RouterModule, RouterOutlet } from '@angular/router';
 import { NavComponent } from './components/main-page/nav/nav.component';
 import { FooterComponent } from './components/main-page/footer/footer.component';
@@ -27,4 +28,5 @@ import { MisTurnosComponent } from './components/mis-turnos/mis-turnos.component
 })
 export class AppComponent {
   title = 'sistema-de-pedidos-emp';
+  constructor(private themeService: ThemeService) {}
 }

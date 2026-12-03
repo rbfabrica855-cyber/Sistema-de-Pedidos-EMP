@@ -15,7 +15,7 @@
   border-radius: 12px;
   padding: 1rem 1.2rem;
   margin-bottom: 1.5rem;
-  color: #f8fafc;
+  color: var(--textoClaro);
 }
 
 .toolbar-nav {
@@ -270,6 +270,52 @@
   padding: 3rem;
   text-align: center;
   font-weight: 700;
+  color: var(--textoClaro);
+}
+
+@media (max-width: 768px) {
+  .etiquetas-page {
+    padding: 0.9rem 0.65rem 3rem;
+  }
+
+  .toolbar {
+    padding: 0.85rem;
+  }
+
+  .toolbar-nav,
+  .toolbar-controls {
+    width: 100%;
+  }
+
+  .toolbar-nav .btn-volver,
+  .toolbar-nav .btn-estado-qr,
+  .toolbar-nav .btn-ver-todas,
+  .btn-imprimir {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .etiquetas-grid.modo-doble,
+  .etiquetas-grid.modo-termica {
+    grid-template-columns: 1fr;
+  }
+
+  .etiqueta-card {
+    padding: 1rem;
+  }
+
+  .etq-cliente {
+    font-size: 1.35rem;
+  }
+
+  .etq-medida-grande {
+    font-size: 1.15rem;
+  }
+
+  .etq-qrs-row {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
 }
 
 @media print {

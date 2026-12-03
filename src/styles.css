@@ -4,10 +4,21 @@
 
 :root {
     --fondo: #0b162c;
+    --fondoNav: #081224;
     --fondoCard: #132342;
+    --fondoCardAlt: #102a38;
     --fondoInput: #1b2f54;
     --bordeOscuro: #2c4675;
     --textoClaro: #f1f5f9;
+    --textoSecundario: #cbd5e1;
+    --superficieCard: #ffffff;
+    --superficieTexto: #0f172a;
+    --superficieSubTexto: #475569;
+    --superficieBorde: #cbd5e1;
+    --superficieSoft: #f1f5f9;
+    --diaHeaderBg: #132342;
+    --diaHeaderText: #f8fafc;
+    --diaHeaderBorder: #2c4675;
     --negro: #1e293b;
     --gris: #334a73;
     --azul: #0f1f3d;
@@ -31,6 +42,27 @@
     --verdeO: #1e6b40;
     --amarilloO: #fff8d6;
     --rojoO: #4a1c1c;
+}
+
+:root[data-theme='light'] {
+    --fondo: #eef2f7;
+    --fondoNav: #0f1f3d;
+    --fondoCard: #ffffff;
+    --fondoCardAlt: #ecfdf5;
+    --fondoInput: #f8fafc;
+    --bordeOscuro: #cbd5e1;
+    --textoClaro: #0f172a;
+    --textoSecundario: #475569;
+    --superficieCard: #ffffff;
+    --superficieTexto: #0f172a;
+    --superficieSubTexto: #475569;
+    --superficieBorde: #cbd5e1;
+    --superficieSoft: #f1f5f9;
+    --diaHeaderBg: #e2e8f0;
+    --diaHeaderText: #0f172a;
+    --diaHeaderBorder: #cbd5e1;
+    --azulO: #1e3a8a;
+    --grisO: #475569;
 }
 
 * {
@@ -73,8 +105,8 @@ input::placeholder, textarea::placeholder {
 }
 
 select option {
-    background-color: #132342;
-    color: #f8fafc;
+    background-color: var(--fondoCard);
+    color: var(--textoClaro);
 }
 
 .flex-row{
@@ -435,5 +467,21 @@ body * {
 @media (max-width: 1024px){
     .admin-page{
         width: 90%;
+    }
+    .form{
+        width: 92%;
+        padding: 2rem 1.5rem;
+    }
+}
+
+@media (max-width: 768px){
+    .form{
+        width: 95%;
+        margin: 1rem auto;
+        padding: 1.4rem 1rem;
+    }
+    .search-bar{
+        width: 95%;
+        padding: 0.75rem;
     }
 }

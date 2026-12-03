@@ -112,7 +112,7 @@
 
 .services-header h2 {
     font-size: 2.5rem;
-    color: #f8fafc;
+    color: var(--textoClaro);
     margin-bottom: 1.5rem;
     font-weight: 700;
 }
@@ -126,7 +126,7 @@
 
 .services-description {
     font-size: 1.1rem;
-    color: #cbd5e1;
+    color: var(--textoSecundario);
     line-height: 1.6;
 }
 

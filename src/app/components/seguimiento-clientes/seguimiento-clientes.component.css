@@ -19,12 +19,12 @@
 
 .seg-header h1 {
   font-size: 2.2rem;
-  color: #f8fafc;
+  color: var(--textoClaro);
   font-weight: 800;
 }
 
 .seg-header p {
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   margin-top: 0.3rem;
 }
 
@@ -113,11 +113,11 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  background: #132342;
-  border: 1px solid #2c4675;
+  background: var(--diaHeaderBg);
+  border: 1px solid var(--diaHeaderBorder);
   border-radius: 12px;
   padding: 0.75rem 1.1rem;
-  color: #f8fafc;
+  color: var(--diaHeaderText);
 }
 
 .seg-dia-header .material-symbols-rounded,
@@ -129,7 +129,7 @@
 .seg-dia-count {
   margin-left: auto;
   font-size: 0.88rem;
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   font-weight: 700;
 }
 
@@ -285,4 +285,51 @@
   border-radius: 14px;
   padding: 3rem;
   text-align: center;
+}
+
+@media (max-width: 768px) {
+  .seg-container {
+    padding: 1rem 0.75rem 3rem;
+  }
+
+  .seg-header h1 {
+    font-size: 1.55rem;
+  }
+
+  .btn-refrescar {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .seg-filtros {
+    padding: 0.85rem;
+  }
+
+  .seg-dia-header {
+    padding: 0.65rem 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .seg-grid {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .seg-card {
+    padding: 1rem;
+  }
+
+  .seg-cliente {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .search-wrap {
+    flex-direction: column;
+  }
+
+  .btn-buscar {
+    width: 100%;
+  }
 }

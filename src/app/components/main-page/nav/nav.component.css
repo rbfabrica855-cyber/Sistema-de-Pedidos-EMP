@@ -1,5 +1,5 @@
 nav {
-    background-color: #081224;
+    background-color: var(--fondoNav);
     border-bottom: 1px solid var(--bordeOscuro);
     padding: 0.6rem 1.25rem;
     width: 100%;
@@ -151,6 +151,38 @@ nav {
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.mobile-header-actions {
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.theme-btn {
+    width: auto !important;
+    padding: 0.48rem 0.65rem;
+    border-radius: 8px;
+    background-color: #1e3358;
+    color: #fde68a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.theme-btn .material-symbols-rounded,
+.theme-toggle-desktop .material-symbols-rounded,
+.theme-toggle-desktop span {
+    width: auto;
+    color: inherit;
+    font-size: 1.2rem;
+}
+
+.theme-toggle-desktop {
+    background-color: #1e3358 !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(253, 230, 138, 0.35) !important;
 }
 
 .menu-button {

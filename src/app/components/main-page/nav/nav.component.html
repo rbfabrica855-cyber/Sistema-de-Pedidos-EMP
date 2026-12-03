@@ -4,18 +4,28 @@
             <div class="logo" routerLink="/">
                 <img src="logos/emp-logo.svg" alt="Logo de El Mundo de las Placas" class="logo">
             </div>
-            <button class="menu-button" (click)="toggleMenu()">MENÚ</button>
+            <div class="mobile-header-actions">
+                <button
+                    class="theme-btn"
+                    type="button"
+                    (click)="themeService.toggleTheme()"
+                    [title]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+                >
+                    <span class="material-symbols-rounded">{{ themeService.isDark ? 'light_mode' : 'dark_mode' }}</span>
+                </button>
+                <button class="menu-button" (click)="toggleMenu()">MENÚ</button>
+            </div>
         </div>
         <div class="mobile-menu" [ngClass]="{'hidden': isNavMenuHidden}">
             <div class="nav-items-list flex-column">
-                <button class="nav-item misturnos-button" routerLink="/seguimiento">SEGUIMIENTO CLIENTES</button>
-                <button *ngIf="!_loginService.userLoggedIn()" class="nav-item login-button" routerLink="/login">Iniciar Sesión</button>
-                <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item turno-button" routerLink="/pasaje-pedidos">PASAR PEDIDOS</button>
-                <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item misturnos-button" routerLink="/taller">TABLERO TALLER</button>
-                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item turno-button" routerLink="/especialidades">HACER PEDIDO</button>
-                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item misturnos-button" routerLink="/mis-turnos">MIS PEDIDOS</button>
-                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'admin'" class="nav-item panel-button" routerLink="/admin">⚙️ Admin</button>
-                <button *ngIf="_loginService.userLoggedIn()" class="nav-item logout-button" routerLink="/login" (click)="logout()">Cerrar Sesión</button>
+                <button class="nav-item misturnos-button" routerLink="/seguimiento" (click)="toggleMenu()">SEGUIMIENTO CLIENTES</button>
+                <button *ngIf="!_loginService.userLoggedIn()" class="nav-item login-button" routerLink="/login" (click)="toggleMenu()">Iniciar Sesión</button>
+                <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item turno-button" routerLink="/pasaje-pedidos" (click)="toggleMenu()">PASAR PEDIDOS</button>
+                <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item misturnos-button" routerLink="/taller" (click)="toggleMenu()">TABLERO TALLER</button>
+                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item turno-button" routerLink="/especialidades" (click)="toggleMenu()">HACER PEDIDO</button>
+                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item misturnos-button" routerLink="/mis-turnos" (click)="toggleMenu()">MIS PEDIDOS</button>
+                <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'admin'" class="nav-item panel-button" routerLink="/admin" (click)="toggleMenu()">⚙️ Admin</button>
+                <button *ngIf="_loginService.userLoggedIn()" class="nav-item logout-button" routerLink="/login" (click)="logout(); toggleMenu()">Cerrar Sesión</button>
             </div>
         </div>
     </div>
@@ -25,6 +35,15 @@
             <img src="logos/emp-logo.svg" alt="Logo de El Mundo de las Placas" class="logo">
         </div>
         <div class="nav-items-list flex-row">
+            <button
+                class="nav-item theme-toggle-desktop"
+                type="button"
+                (click)="themeService.toggleTheme()"
+                [title]="themeService.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+            >
+                <span class="material-symbols-rounded">{{ themeService.isDark ? 'light_mode' : 'dark_mode' }}</span>
+                <span>{{ themeService.isDark ? 'Claro' : 'Oscuro' }}</span>
+            </button>
             <button class="nav-item misturnos-button" routerLink="/seguimiento">SEGUIMIENTO CLIENTES</button>
             <button *ngIf="!_loginService.userLoggedIn()" class="nav-item login-button" routerLink="/login">Iniciar Sesión</button>
             <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item turno-button" routerLink="/pasaje-pedidos">PASAR PEDIDOS</button>

@@ -9,13 +9,13 @@ h1{
     padding: 1rem;
     font-weight: 800;
     text-align: center;
-    color: #f8fafc;
+    color: var(--textoClaro);
 }
 
 input, label{
     font-size: 22px;
     font-weight: 600;
-    color: #f1f5f9;
+    color: var(--textoClaro);
 }
 
 input{    
@@ -125,5 +125,26 @@ input{
 @media (min-width: 1600px){
     .form{
         width: 35%;
+    }
+}
+
+@media (max-width: 768px){
+    h1{
+        font-size: 2rem;
+        margin-top: 1rem;
+        padding: 0.5rem;
+    }
+
+    input, label{
+        font-size: 1rem;
+    }
+
+    .form{
+        width: 94%;
+        padding: 1.25rem 1rem;
+    }
+
+    button{
+        width: 100%;
     }
 }

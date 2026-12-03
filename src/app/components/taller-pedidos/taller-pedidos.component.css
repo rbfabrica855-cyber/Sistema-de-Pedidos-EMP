@@ -19,13 +19,13 @@
 
 .taller-header h1 {
   font-size: 2.2rem;
-  color: #f8fafc;
+  color: var(--textoClaro);
   font-weight: 800;
 }
 
 .subtitulo {
   margin-top: 0.3rem;
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -103,8 +103,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 0.8rem;
-  background: #132342;
-  border: 1px solid #2c4675;
+  background: var(--diaHeaderBg);
+  border: 1px solid var(--diaHeaderBorder);
   border-radius: 12px;
   padding: 0.8rem 1.1rem;
 }
@@ -112,7 +112,7 @@
 .dia-titulo-btn {
   width: auto;
   background: transparent;
-  color: #f8fafc;
+  color: var(--diaHeaderText);
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
@@ -131,7 +131,7 @@
 
 .dia-count {
   font-size: 0.88rem;
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   font-weight: 600;
 }
 
@@ -648,4 +648,138 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.6rem;
+}
+
+.despiece-tabla-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .taller-container {
+    padding: 1rem 0.75rem 3rem;
+  }
+
+  .taller-header h1 {
+    font-size: 1.55rem;
+  }
+
+  .header-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .header-actions .btn-accion {
+    width: 100%;
+    justify-content: center;
+    padding: 0.7rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .header-actions .btn-importar {
+    grid-column: 1 / -1;
+  }
+
+  .kpis-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .kpi-card {
+    padding: 0.8rem 0.9rem;
+  }
+
+  .kpi-value {
+    font-size: 1.5rem;
+  }
+
+  .filtros-bar {
+    padding: 0.85rem;
+    gap: 0.6rem;
+  }
+
+  .filtro-item {
+    flex: 1 1 calc(50% - 0.3rem);
+    min-width: 130px;
+  }
+
+  .btn-filtrar {
+    width: 100%;
+  }
+
+  .dia-header {
+    padding: 0.75rem 0.85rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dia-titulo-btn {
+    width: 100%;
+    font-size: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .dia-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .dia-actions .btn-sm {
+    width: 100%;
+    justify-content: center;
+    font-size: 0.82rem;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .pedido-card {
+    padding: 1rem;
+  }
+
+  .pedido-btns {
+    width: 100%;
+  }
+
+  .pedido-btns .btn-sm {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: 0.82rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .pedido-btns .btn-borrar {
+    flex: 0 0 auto;
+  }
+
+  .pedido-main h2 {
+    font-size: 1.25rem;
+  }
+
+  .estados-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .modal-card {
+    padding: 1rem;
+  }
+
+  .upload-pill {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .modal-actions .btn-sm {
+    width: 100%;
+    justify-content: center;
+  }
 }

@@ -19,13 +19,13 @@
 
 .pasaje-header h1 {
   font-size: 2.1rem;
-  color: #f8fafc;
+  color: var(--textoClaro);
   font-weight: 800;
   margin: 0.4rem 0;
 }
 
 .pasaje-header p {
-  color: #cbd5e1;
+  color: var(--textoSecundario);
 }
 
 .btn-volver {
@@ -74,7 +74,7 @@
 .upload-config label {
   width: auto;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--textoClaro);
 }
 
 .upload-config select {
@@ -129,7 +129,7 @@
 .acciones-batch span,
 .acciones-batch strong {
   width: auto;
-  color: #f8fafc;
+  color: var(--textoClaro);
 }
 
 .btn-confirmar {
@@ -155,7 +155,7 @@
 
 .preview-card.ya-importado {
   border-color: var(--verde);
-  background: #102a38;
+  background: var(--fondoCardAlt);
 }
 
 .preview-top {
@@ -224,7 +224,7 @@
   display: block;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   margin-bottom: 0.2rem;
 }
 
@@ -240,7 +240,7 @@
   flex-wrap: wrap;
   gap: 1rem;
   font-size: 0.92rem;
-  color: #cbd5e1;
+  color: var(--textoSecundario);
   border-top: 1px dashed var(--bordeOscuro);
   padding-top: 0.6rem;
 }
@@ -309,11 +309,81 @@
   padding: 1.5rem;
   text-align: center;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--textoClaro);
+}
+
+:host-context(:root[data-theme='light']) .dup-badge {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+:host-context(:root[data-theme='light']) .importado-ok {
+  color: #15803d;
 }
 
 @media (max-width: 768px) {
+  .pasaje-container {
+    padding: 1rem 0.75rem 3rem;
+  }
+
+  .pasaje-header h1 {
+    font-size: 1.55rem;
+  }
+
+  .tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tab-btn {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.88rem;
+  }
+
+  .upload-box,
+  .manual-box {
+    padding: 1rem;
+  }
+
+  .upload-config {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .upload-config select {
+    width: 100%;
+  }
+
+  .btn-upload {
+    width: 100%;
+    justify-content: center;
+    padding: 0.85rem 1rem;
+  }
+
+  .acciones-batch {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .btn-confirmar,
+  .btn-agregar-pz {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .preview-campos {
+    grid-template-columns: 1fr;
+  }
+
   .pieza-manual-row {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .manual-actions {
+    flex-direction: column;
+    gap: 0.65rem;
   }
 }

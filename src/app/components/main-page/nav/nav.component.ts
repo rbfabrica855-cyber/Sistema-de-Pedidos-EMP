@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LoginService } from '../../../services/login.service';
+import { ThemeService } from '../../../services/theme.service';
 
 @Component({
   selector: 'app-nav',
@@ -12,9 +13,10 @@ import { LoginService } from '../../../services/login.service';
 })
 export class NavComponent {
   isNavMenuHidden: boolean = true;
-  constructor(public _loginService:LoginService){
-
-  }
+  constructor(
+    public _loginService: LoginService,
+    public themeService: ThemeService
+  ) {}
   toggleMenu = () => {
     this.isNavMenuHidden = ! this.isNavMenuHidden;
   }

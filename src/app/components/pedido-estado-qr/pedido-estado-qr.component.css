@@ -254,3 +254,30 @@
   color: #ffffff;
   font-weight: 700;
 }
+
+@media (max-width: 480px) {
+  .qr-estado-page {
+    padding: 0.85rem 0.6rem 2.5rem;
+  }
+
+  .qr-card {
+    padding: 1rem;
+  }
+
+  .qr-links {
+    width: 100%;
+  }
+
+  .qr-links .btn-sec {
+    flex: 1;
+    text-align: center;
+  }
+
+  .obs-row {
+    flex-direction: column;
+  }
+
+  .btn-obs {
+    width: 100%;
+  }
+}
