@@ -119,6 +119,7 @@ function parseEmfLabel(buffer, fileName = '') {
   const rects = [];
   const lines = [];
   const texts = [];
+  let lastLineIndex = -1;
 
   while (pos + 8 <= buffer.length) {
     const rtype = buffer.readUInt32LE(pos);
@@ -137,30 +138,46 @@ function parseEmfLabel(buffer, fileName = '') {
         x: buffer.readInt32LE(pos + 8),
         y: buffer.readInt32LE(pos + 12),
       };
-      lines.push({ x1: curPos.x, y1: curPos.y, x2: next.x, y2: next.y });
+      // Ignorar separador del bloque QR agregado a la derecha (x > 950)
+      if (curPos.x <= 950 && next.x <= 950) {
+        lines.push({ x1: curPos.x, y1: curPos.y, x2: next.x, y2: next.y, nextText: null });
+        lastLineIndex = lines.length - 1;
+      }
       curPos = next;
     } else if (rtype === 43 && rsize >= 24) {
-      // EMR_RECTANGLE
-      rects.push({
-        left: buffer.readInt32LE(pos + 8),
-        top: buffer.readInt32LE(pos + 12),
-        right: buffer.readInt32LE(pos + 16),
-        bottom: buffer.readInt32LE(pos + 20),
-      });
+      // EMR_RECTANGLE (ignorar rectángulos del QR en x > 950)
+      const left = buffer.readInt32LE(pos + 8);
+      if (left <= 950) {
+        rects.push({
+          left,
+          top: buffer.readInt32LE(pos + 12),
+          right: buffer.readInt32LE(pos + 16),
+          bottom: buffer.readInt32LE(pos + 20),
+        });
+      }
     } else if (rtype === 84 && rsize >= 52) {
       // EMR_EXTTEXTOUTW
       const rx = buffer.readInt32LE(pos + 36);
       const ry = buffer.readInt32LE(pos + 40);
       const nChars = buffer.readUInt32LE(pos + 44);
       const offString = buffer.readUInt32LE(pos + 48);
-      if (offString > 0 && nChars > 0 && pos + offString + nChars * 2 <= pos + rsize) {
+      if (rx <= 950 && offString > 0 && nChars > 0 && pos + offString + nChars * 2 <= pos + rsize) {
         const txt = buffer
           .subarray(pos + offString, pos + offString + nChars * 2)
           .toString('utf16le')
           .replace(/\0/g, '')
           .trim();
         if (txt) {
-          texts.push({ txt, x: rx, y: ry });
+          const item = { txt, x: rx, y: ry };
+          texts.push(item);
+          if (
+            lastLineIndex >= 0 &&
+            !lines[lastLineIndex].nextText &&
+            ry < -140 &&
+            !/^\d+\s+de\s+\d+/i.test(txt)
+          ) {
+            lines[lastLineIndex].nextText = item;
+          }
         }
       }
     }
@@ -202,7 +219,7 @@ function parseEmfLabel(buffer, fileName = '') {
     }
   }
 
-  // Detectar qué bordes de la pieza tienen línea roja de canto
+  // Detectar qué bordes de la pieza tienen línea de canto (incluso en tiras muy finas donde dx/dy es 0..2 o las líneas se cruzan)
   const bordes = { top: false, bottom: false, left: false, right: false };
   if (mainRect) {
     const minY = Math.min(mainRect.top, mainRect.bottom);
@@ -210,16 +227,83 @@ function parseEmfLabel(buffer, fileName = '') {
     const minX = Math.min(mainRect.left, mainRect.right);
     const maxX = Math.max(mainRect.left, mainRect.right);
 
+    // Lepton siempre dibuja las líneas a 22 unidades hacia adentro y el texto a 44 unidades hacia adentro
+    const topLineY = maxY - 22;
+    const bottomLineY = minY + 22;
+    const leftLineX = minX + 22;
+    const rightLineX = maxX - 22;
+
+    const topTextY = maxY - 44;
+    const bottomTextY = minY + 44;
+    const leftTextX = minX + 44;
+    const rightTextX = maxX - 44;
+
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+
     for (const ln of lines) {
       const dx = Math.abs(ln.x2 - ln.x1);
       const dy = Math.abs(ln.y2 - ln.y1);
-      if (dy <= 5 && dx > 10) {
-        // Línea horizontal: en coords EMF de Lepton y=-180 es arriba (maxY) y y=-503 es abajo (minY)
-        if (Math.abs(ln.y1 - maxY) <= 40) bordes.top = true;
-        else if (Math.abs(ln.y1 - minY) <= 40) bordes.bottom = true;
-      } else if (dx <= 5 && dy > 10) {
-        if (Math.abs(ln.x1 - minX) <= 40) bordes.left = true;
-        else if (Math.abs(ln.x1 - maxX) <= 40) bordes.right = true;
+      const nt = ln.nextText;
+
+      // 1) Si conocemos la posición exacta del texto asociado al borde, distingue top/bottom/left/right incluso en tiras ultra angostas
+      let matchedByText = false;
+      if (nt) {
+        if (!cantoNombre && nt.txt && nt.txt !== '0' && !/^\d+(?:[.,]\d+)?$/.test(nt.txt)) {
+          cantoNombre = nt.txt.replace(/\s+/g, ' ').trim();
+        }
+        const dTopT = Math.abs(nt.y - topTextY) + Math.abs(nt.x - midX) * 0.25;
+        const dBotT = Math.abs(nt.y - bottomTextY) + Math.abs(nt.x - midX) * 0.25;
+        const dLeftT = Math.abs(nt.x - leftTextX) + Math.abs(nt.y - midY) * 0.25;
+        const dRightT = Math.abs(nt.x - rightTextX) + Math.abs(nt.y - midY) * 0.25;
+
+        if (dy <= 5 && dx <= 5) {
+          // Línea colapsada a punto/2 unidades en pieza muy angosta/petisa: usar el texto asociado
+          if (Math.abs(nt.y - topTextY) <= 15 && dTopT <= dBotT) {
+            bordes.top = true;
+            matchedByText = true;
+          } else if (Math.abs(nt.y - bottomTextY) <= 15) {
+            bordes.bottom = true;
+            matchedByText = true;
+          } else if (Math.abs(nt.x - leftTextX) <= 15 && dLeftT <= dRightT) {
+            bordes.left = true;
+            matchedByText = true;
+          } else if (Math.abs(nt.x - rightTextX) <= 15) {
+            bordes.right = true;
+            matchedByText = true;
+          }
+        } else if (dy <= 5 && Math.abs(nt.x - midX) <= 35) {
+          if (Math.abs(nt.y - topTextY) <= 18 && dTopT <= dBotT) {
+            bordes.top = true;
+            matchedByText = true;
+          } else if (Math.abs(nt.y - bottomTextY) <= 18) {
+            bordes.bottom = true;
+            matchedByText = true;
+          }
+        } else if (dx <= 5 && Math.abs(nt.y - midY) <= 35) {
+          if (Math.abs(nt.x - leftTextX) <= 18 && dLeftT <= dRightT) {
+            bordes.left = true;
+            matchedByText = true;
+          } else if (Math.abs(nt.x - rightTextX) <= 18) {
+            bordes.right = true;
+            matchedByText = true;
+          }
+        }
+      }
+
+      if (matchedByText) continue;
+
+      // 2) Respaldo geométrico por coordenada esperada (±22 desde cada borde, sin mínimo dx>10)
+      if (dy <= 5 && dx >= 1) {
+        const dTop = Math.abs(ln.y1 - topLineY);
+        const dBot = Math.abs(ln.y1 - bottomLineY);
+        if (dTop <= dBot && dTop <= 25) bordes.top = true;
+        else if (dBot <= 25) bordes.bottom = true;
+      } else if (dx <= 5 && dy >= 1) {
+        const dLeft = Math.abs(ln.x1 - leftLineX);
+        const dRight = Math.abs(ln.x1 - rightLineX);
+        if (dLeft <= dRight && dLeft <= 25) bordes.left = true;
+        else if (dRight <= 25) bordes.right = true;
       }
     }
   }
