@@ -27,6 +27,7 @@ interface HistorialScan {
   cliente: string;
   piezaIndice: number;
   medida: string;
+  modo: 'etiqueta' | 'estado';
 }
 
 @Component({
@@ -46,6 +47,7 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
   cargandoPedido = false;
   guardando = false;
 
+  modoResultado: 'etiqueta' | 'estado' = 'etiqueta';
   pedido: PedidoCorte | null = null;
   piezaActual: PiezaCorte | null = null;
   piezaIndiceActual = 1;
@@ -58,7 +60,6 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
   piezaManualNum: number | null = null;
   historial: HistorialScan[] = [];
 
-  // Login rápido en escáner si aún no inició sesión
   usuarioLogin = '';
   passwLogin = '';
   recordarMovil = true;
@@ -66,7 +67,8 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
   errorLogin = '';
 
   private stream: MediaStream | null = null;
-  private rafId: number | null = null;
+  private scanTimer: any = null;
+  private detectando = false;
   private barcodeDetector: any = null;
   private ultimoRaw = '';
   private ultimoTs = 0;
@@ -97,14 +99,6 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     return Boolean(this.loginService.getToken());
   }
 
-  get cantosListosCount(): number {
-    return (this.pedido?.piezas || []).filter((p) => Boolean(p.cantoListo)).length;
-  }
-
-  get cortesListosCount(): number {
-    return (this.pedido?.piezas || []).filter((p) => Boolean(p.corteListo)).length;
-  }
-
   async iniciarCamara(): Promise<void> {
     this.camaraError = '';
     if (!navigator?.mediaDevices?.getUserMedia) {
@@ -116,9 +110,20 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     try {
       this.detenerCamara();
       this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 960 },
+          height: { ideal: 540 },
+        },
         audio: false,
       });
+
+      // Intentar foco continuo si la cámara del teléfono lo soporta
+      const track = this.stream.getVideoTracks()[0];
+      if (track?.applyConstraints) {
+        track.applyConstraints({ advanced: [{ focusMode: 'continuous' } as any] }).catch(() => {});
+      }
+
       this.camaraActiva = true;
       this.escaneando = true;
 
@@ -129,11 +134,11 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
         try {
           await video.play();
         } catch {
-          // autoplay bloqueado hasta interacción
+          // autoplay pendiente
         }
-        this.loopEscaneo();
-      }, 60);
-    } catch (err: any) {
+        this.programarEscaneo();
+      }, 40);
+    } catch {
       this.camaraActiva = false;
       this.escaneando = false;
       this.camaraError =
@@ -142,11 +147,7 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
   }
 
   detenerCamara(): void {
-    this.escaneando = false;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.pausarLoop();
     if (this.stream) {
       for (const t of this.stream.getTracks()) {
         t.stop();
@@ -156,64 +157,95 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     this.camaraActiva = false;
   }
 
-  leerSiguientePieza(): void {
+  private pausarLoop(): void {
+    this.escaneando = false;
+    if (this.scanTimer !== null) {
+      clearTimeout(this.scanTimer);
+      this.scanTimer = null;
+    }
+  }
+
+  leerSiguiente(): void {
     this.ultimoRaw = '';
     if (this.camaraActiva && this.stream) {
+      // Cámara ya está encendida en memoria: reanuda en 0ms
+      const video = this.videoRef?.nativeElement;
+      if (video && video.paused) {
+        video.play().catch(() => {});
+      }
       this.escaneando = true;
-      this.loopEscaneo();
+      this.programarEscaneo();
     } else {
       this.iniciarCamara();
     }
   }
 
-  private async loopEscaneo(): Promise<void> {
+  private programarEscaneo(): void {
     if (!this.escaneando) return;
-    const video = this.videoRef?.nativeElement;
-    const canvas = this.canvasRef?.nativeElement;
+    this.scanTimer = setTimeout(() => this.tickEscaneo(), 75);
+  }
 
-    if (video && canvas && video.readyState >= 2 && video.videoWidth > 0) {
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      if (canvas.width !== vw || canvas.height !== vh) {
-        canvas.width = vw;
-        canvas.height = vh;
-      }
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (ctx) {
-        ctx.drawImage(video, 0, 0, vw, vh);
+  private async tickEscaneo(): Promise<void> {
+    if (!this.escaneando) return;
+    if (this.detectando) {
+      this.programarEscaneo();
+      return;
+    }
+
+    const video = this.videoRef?.nativeElement;
+    if (video && video.readyState >= 2 && video.videoWidth > 0) {
+      this.detectando = true;
+      try {
         let decoded = '';
 
+        // Vía rápida nativa en Android/Chrome directo sobre <video>
         if (this.barcodeDetector) {
           try {
-            const codes = await this.barcodeDetector.detect(canvas);
+            const codes = await this.barcodeDetector.detect(video);
             if (codes?.length > 0 && codes[0].rawValue) {
               decoded = String(codes[0].rawValue);
             }
           } catch {
-            // fallback a jsQR abajo
+            // fallback a jsQR
           }
         }
 
+        // Fallback jsQR escalado a 520px ancho (ultra rápido en celular)
         if (!decoded) {
-          const imgData = ctx.getImageData(0, 0, vw, vh);
-          const qr = jsQR(imgData.data, vw, vh, { inversionAttempts: 'dontInvert' });
-          if (qr?.data) decoded = qr.data;
+          const canvas = this.canvasRef?.nativeElement;
+          if (canvas) {
+            const targetW = Math.min(520, video.videoWidth);
+            const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+              canvas.width = targetW;
+              canvas.height = targetH;
+            }
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, targetW, targetH);
+              const imgData = ctx.getImageData(0, 0, targetW, targetH);
+              const qr = jsQR(imgData.data, targetW, targetH, { inversionAttempts: 'dontInvert' });
+              if (qr?.data) decoded = qr.data;
+            }
+          }
         }
 
         if (decoded) {
           const ahora = Date.now();
-          if (decoded !== this.ultimoRaw || ahora - this.ultimoTs > 2000) {
+          if (decoded !== this.ultimoRaw || ahora - this.ultimoTs > 1500) {
             this.ultimoRaw = decoded;
             this.ultimoTs = ahora;
             this.onQrDetectado(decoded);
             return;
           }
         }
+      } finally {
+        this.detectando = false;
       }
     }
 
     if (this.escaneando) {
-      this.rafId = requestAnimationFrame(() => this.loopEscaneo());
+      this.programarEscaneo();
     }
   }
 
@@ -227,7 +259,7 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
-        const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+        const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
         canvas.width = Math.round(img.width * scale);
         canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext('2d');
@@ -252,11 +284,18 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     const val = this.busquedaManual.trim();
     if (!val) return;
     const parsed = this.parsearTextoQr(val);
-    this.cargarPedido(parsed.idOrNumero, parsed.pieza || this.piezaManualNum || 1);
+    this.cargarPedido(parsed.idOrNumero, parsed.pieza || this.piezaManualNum || 1, parsed.modo);
   }
 
-  private parsearTextoQr(raw: string): { idOrNumero: string; pieza: number | null } {
+  private parsearTextoQr(raw: string): {
+    idOrNumero: string;
+    pieza: number | null;
+    modo: 'etiqueta' | 'estado';
+  } {
     const txt = String(raw || '').trim();
+    const esEstado = /\/pedido-estado\//i.test(txt);
+    const modo: 'etiqueta' | 'estado' = esEstado ? 'estado' : 'etiqueta';
+
     try {
       const u = new URL(txt);
       const piezaQ = Number(u.searchParams.get('pieza'));
@@ -265,39 +304,37 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
       return {
         idOrNumero: id,
         pieza: Number.isFinite(piezaQ) && piezaQ > 0 ? piezaQ : null,
+        modo,
       };
     } catch {
       const m = txt.match(/(?:etiquetas|pedido-estado)\/([a-zA-Z0-9_-]+)(?:.*pieza=(\d+))?/i);
       if (m) {
-        return { idOrNumero: m[1], pieza: m[2] ? Number(m[2]) : null };
+        return { idOrNumero: m[1], pieza: m[2] ? Number(m[2]) : null, modo };
       }
-      return { idOrNumero: txt, pieza: null };
+      return { idOrNumero: txt, pieza: null, modo };
     }
   }
 
   private onQrDetectado(raw: string): void {
-    this.escaneando = false;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    // Pausamos solo la detección manteniendo el stream vivo para volver al instante
+    this.pausarLoop();
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      navigator.vibrate(80);
+      navigator.vibrate(60);
     }
 
-    const { idOrNumero, pieza } = this.parsearTextoQr(raw);
-    this.cargarPedido(idOrNumero, pieza || 1);
+    const { idOrNumero, pieza, modo } = this.parsearTextoQr(raw);
+    this.cargarPedido(idOrNumero, pieza || 1, modo);
   }
 
-  cargarPedido(idOrNumero: string, piezaObjetivo = 1): void {
+  cargarPedido(idOrNumero: string, piezaObjetivo = 1, modo: 'etiqueta' | 'estado' = 'etiqueta'): void {
     this.cargandoPedido = true;
+    this.modoResultado = modo;
     this.pedidoService.getEtiquetaPublica(idOrNumero).subscribe({
       next: (data) => {
         this.cargandoPedido = false;
         this.pedido = data;
         this.seleccionarPieza(piezaObjetivo);
-        this.registrarHistorial();
-        this.toastr.success(`Leído: ${data.numeroPedido} · Pieza #${this.piezaIndiceActual}`);
+        this.registrarHistorial(modo);
       },
       error: () => {
         this.cargandoPedido = false;
@@ -325,33 +362,34 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     this.calcularCajaSvg(this.piezaActual.largoMm, this.piezaActual.anchoMm);
   }
 
-  private registrarHistorial(): void {
-    if (!this.pedido?._id || !this.piezaActual) return;
+  private registrarHistorial(modo: 'etiqueta' | 'estado'): void {
+    if (!this.pedido?._id) return;
     const item: HistorialScan = {
       pedidoId: this.pedido._id,
       numeroPedido: this.pedido.numeroPedido,
       cliente: this.pedido.cliente,
       piezaIndice: this.piezaIndiceActual,
-      medida: `${this.piezaActual.largoMm}×${this.piezaActual.anchoMm}`,
+      medida: this.piezaActual ? `${this.piezaActual.largoMm}×${this.piezaActual.anchoMm}` : '',
+      modo,
     };
     this.historial = [
       item,
       ...this.historial.filter(
-        (h) => !(h.pedidoId === item.pedidoId && h.piezaIndice === item.piezaIndice)
+        (h) => !(h.pedidoId === item.pedidoId && h.piezaIndice === item.piezaIndice && h.modo === item.modo)
       ),
     ].slice(0, 8);
   }
 
   private calcularCajaSvg(largo: number, ancho: number): void {
     const maxW = 280;
-    const maxH = 140;
+    const maxH = 145;
     const l = Math.max(1, largo || 100);
     const a = Math.max(1, ancho || 100);
     const ratio = Math.min(maxW / l, maxH / a);
     this.svgRectW = Math.max(70, Math.round(l * ratio));
     this.svgRectH = Math.max(45, Math.round(a * ratio));
     this.svgX = Math.round((360 - this.svgRectW) / 2);
-    this.svgY = Math.round((190 - this.svgRectH) / 2);
+    this.svgY = Math.round((195 - this.svgRectH) / 2);
   }
 
   iniciarSesionRapida(): void {
@@ -380,61 +418,6 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
       });
   }
 
-  marcarPiezaCanto(listo: boolean, leerSiguiente = false): void {
-    if (!this.pedido?._id || !this.autenticado) return;
-    this.guardando = true;
-    this.pedidoService
-      .actualizarEstado(this.pedido._id, {
-        piezaNumero: this.piezaIndiceActual,
-        cantoListo: listo,
-      })
-      .subscribe({
-        next: (res) => {
-          this.guardando = false;
-          if (res?.pedido) {
-            this.pedido = res.pedido;
-            this.seleccionarPieza(this.piezaIndiceActual);
-          }
-          this.toastr.success(
-            `Pieza #${this.piezaIndiceActual}: Canto ${listo ? 'LISTO' : 'pendiente'}`
-          );
-          if (leerSiguiente) {
-            this.leerSiguientePieza();
-          }
-        },
-        error: () => {
-          this.guardando = false;
-          this.toastr.error('No se pudo actualizar la pieza.');
-        },
-      });
-  }
-
-  marcarPiezaCorte(listo: boolean): void {
-    if (!this.pedido?._id || !this.autenticado) return;
-    this.guardando = true;
-    this.pedidoService
-      .actualizarEstado(this.pedido._id, {
-        piezaNumero: this.piezaIndiceActual,
-        corteListo: listo,
-      })
-      .subscribe({
-        next: (res) => {
-          this.guardando = false;
-          if (res?.pedido) {
-            this.pedido = res.pedido;
-            this.seleccionarPieza(this.piezaIndiceActual);
-          }
-          this.toastr.success(
-            `Pieza #${this.piezaIndiceActual}: Corte ${listo ? 'LISTO' : 'pendiente'}`
-          );
-        },
-        error: () => {
-          this.guardando = false;
-          this.toastr.error('No se pudo actualizar la pieza.');
-        },
-      });
-  }
-
   cambiarEstadoPedido(cambios: {
     estadoCortes?: EstadoCortes;
     estadoCantos?: EstadoCantos;
@@ -447,9 +430,8 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
         this.guardando = false;
         if (res?.pedido) {
           this.pedido = res.pedido;
-          this.seleccionarPieza(this.piezaIndiceActual);
         }
-        this.toastr.success('Estado del pedido actualizado');
+        this.toastr.success('Estado actualizado');
       },
       error: () => {
         this.guardando = false;

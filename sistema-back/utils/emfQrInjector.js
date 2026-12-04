@@ -227,11 +227,10 @@ function injectDualQrIntoEmf(emfBuffer, opts = {}) {
   extraRecs.push(recUInt32(EMR_SETBKMODE, TRANSPARENT));
   extraRecs.push(recUInt32(EMR_SETTEXTCOLOR, 0x00000000));
   extraRecs.push(recUInt32(EMR_SETTEXTALIGN, TA_CENTER));
-  extraRecs.push(recExtTextOutW(1140, -225, 'VER ETIQUETA'));
+  extraRecs.push(recExtTextOutW(1140, -225, opts.piezaLabel ? `ETIQUETA · ${opts.piezaLabel}` : 'VER ETIQUETA'));
   extraRecs.push(recExtTextOutW(1140, -500, 'MARCAR ESTADO'));
   if (opts.codigoPedido) {
-    const pie = opts.piezaLabel ? `${opts.codigoPedido} · ${opts.piezaLabel}` : opts.codigoPedido;
-    extraRecs.push(recExtTextOutW(1140, -532, pie));
+    extraRecs.push(recExtTextOutW(1140, -532, opts.codigoPedido));
   }
   extraRecs.push(recUInt32(EMR_DELETEOBJECT, fontHandle));
 

@@ -3,8 +3,8 @@
 <div class="escaner-page">
   <header class="escaner-header">
     <div>
-      <h1>Escáner QR de Taller y Pegado</h1>
-      <p>Escaneá el QR de cada etiqueta sin salir de esta pantalla para ver el canto y avanzar pieza por pieza.</p>
+      <h1>Escáner QR Rápido</h1>
+      <p><strong>QR Etiqueta:</strong> muestra solo la etiqueta grande. <strong>QR Estado:</strong> marca el estado del pedido.</p>
     </div>
     <button class="btn-volver" routerLink="/taller">&lt; Tablero</button>
   </header>
@@ -14,12 +14,12 @@
       @if (escaneando) {
         <button class="btn-cam btn-pausa" (click)="detenerCamara()">
           <span class="material-symbols-rounded">videocam_off</span>
-          Pausar Cámara
+          Apagar Cámara
         </button>
       } @else {
-        <button class="btn-cam btn-siguiente" (click)="leerSiguientePieza()">
+        <button class="btn-cam btn-siguiente" (click)="leerSiguiente()">
           <span class="material-symbols-rounded">qr_code_scanner</span>
-          {{ pedido ? 'Leer siguiente pieza' : 'Activar Cámara QR' }}
+          {{ pedido ? 'Leer siguiente' : 'Activar Cámara QR' }}
         </button>
       }
 
@@ -30,16 +30,14 @@
       </label>
     </div>
 
-    @if (camaraActiva && escaneando) {
-      <div class="visor-wrap">
-        <video #videoEl playsinline muted autoplay></video>
-        <canvas #canvasEl hidden></canvas>
-        <div class="reticle">
-          <div class="reticle-box"></div>
-          <span>Apuntá al QR de VER ETIQUETA o MARCAR ESTADO</span>
-        </div>
+    <div class="visor-wrap" [hidden]="!(camaraActiva && escaneando)">
+      <video #videoEl playsinline muted autoplay></video>
+      <canvas #canvasEl hidden></canvas>
+      <div class="reticle">
+        <div class="reticle-box"></div>
+        <span>Apuntá al QR</span>
       </div>
-    }
+    </div>
 
     @if (camaraError) {
       <div class="cam-error">{{ camaraError }}</div>
@@ -49,7 +47,7 @@
       <input
         type="text"
         [(ngModel)]="busquedaManual"
-        placeholder="O escribí nro. pedido (ej. PED-0001)"
+        placeholder="Buscar por nro. pedido (ej. PED-0001)"
         (keyup.enter)="buscarManual()"
       />
       <input
@@ -64,139 +62,142 @@
   </section>
 
   @if (cargandoPedido) {
-    <div class="card-estado">Cargando pieza...</div>
+    <div class="card-estado">Cargando...</div>
   }
 
-  @if (pedido && piezaActual) {
-    <section class="resultado-card">
-      <div class="res-top">
-        <div class="res-badges">
-          <span class="badge-num">{{ pedido.numeroPedido }}</span>
-          <span class="badge-pieza">Pieza #{{ piezaIndiceActual }} / {{ pedido.piezas.length }}</span>
-          <span class="badge-suc">{{ pedido.sucursal }}</span>
-        </div>
-
-        <button class="btn-siguiente-hero" (click)="leerSiguientePieza()">
-          <span class="material-symbols-rounded">qr_code_scanner</span>
-          Leer siguiente pieza
-        </button>
-      </div>
-
-      <h2 class="res-cliente">{{ pedido.cliente }}</h2>
-      <p class="res-material">{{ pedido.material }}</p>
-
-      <div class="res-medida-bar">
-        <span>{{ piezaActual.cantidad }} unidad(es)</span>
-        <strong>{{ piezaActual.largoMm }} × {{ piezaActual.anchoMm }} mm</strong>
-      </div>
-
-      <div class="diagrama-wrap">
-        <svg viewBox="0 0 360 220" class="etq-svg">
-          <rect
-            [attr.x]="svgX"
-            [attr.y]="svgY"
-            [attr.width]="svgRectW"
-            [attr.height]="svgRectH"
-            fill="#ffffff"
-            stroke="#1e293b"
-            stroke-width="2.5"
-          />
-          @if (piezaActual.bordes.top) {
-            <line [attr.x1]="svgX + 4" [attr.y1]="svgY + 8" [attr.x2]="svgX + svgRectW - 4" [attr.y2]="svgY + 8" stroke="#dc2626" stroke-width="8" stroke-linecap="round" />
-          }
-          @if (piezaActual.bordes.bottom) {
-            <line [attr.x1]="svgX + 4" [attr.y1]="svgY + svgRectH - 8" [attr.x2]="svgX + svgRectW - 4" [attr.y2]="svgY + svgRectH - 8" stroke="#dc2626" stroke-width="8" stroke-linecap="round" />
-          }
-          @if (piezaActual.bordes.left) {
-            <line [attr.x1]="svgX + 8" [attr.y1]="svgY + 4" [attr.x2]="svgX + 8" [attr.y2]="svgY + svgRectH - 4" stroke="#dc2626" stroke-width="8" stroke-linecap="round" />
-          }
-          @if (piezaActual.bordes.right) {
-            <line [attr.x1]="svgX + svgRectW - 8" [attr.y1]="svgY + 4" [attr.x2]="svgX + svgRectW - 8" [attr.y2]="svgY + svgRectH - 4" stroke="#dc2626" stroke-width="8" stroke-linecap="round" />
-          }
-          <text [attr.x]="svgX + svgRectW / 2" [attr.y]="svgY + svgRectH + 22" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">
-            {{ piezaActual.largoMm }}
-          </text>
-          <text [attr.x]="svgX + svgRectW + 10" [attr.y]="svgY + svgRectH / 2 + 6" text-anchor="start" font-size="18" font-weight="800" fill="#0f172a">
-            {{ piezaActual.anchoMm }}
-          </text>
-        </svg>
-      </div>
-
-      <div
-        class="canto-banner"
-        [class.con-canto]="piezaActual.cantoNombre || piezaActual.bordes.top || piezaActual.bordes.bottom || piezaActual.bordes.left || piezaActual.bordes.right"
-      >
-        @if (piezaActual.cantoNombre) {
-          PEGAR CANTO: <strong>{{ piezaActual.cantoNombre }}</strong>
-        } @else if (piezaActual.bordes.top || piezaActual.bordes.bottom || piezaActual.bordes.left || piezaActual.bordes.right) {
-          LLEVA CANTO (VER BORDE ROJO)
-        } @else {
-          ESTA PIEZA NO LLEVA CANTO
-        }
-      </div>
-
-      @if (!autenticado) {
-        <div class="login-inline">
-          <h3>Iniciá sesión para marcar pegado / corte</h3>
-          <div class="login-grid">
-            <input type="text" [(ngModel)]="usuarioLogin" placeholder="Usuario (rioblanco / iriarte)" />
-            <input type="password" [(ngModel)]="passwLogin" placeholder="Contraseña" (keyup.enter)="iniciarSesionRapida()" />
+  @if (pedido) {
+    @if (modoResultado === 'etiqueta' && piezaActual) {
+      <!-- MODO QR 1: SOLO ETIQUETA GRANDE -->
+      <section class="resultado-card etiqueta-hero">
+        <div class="res-top">
+          <div class="res-badges">
+            <span class="badge-num">{{ pedido.numeroPedido }}</span>
+            <span class="badge-pieza">Pieza #{{ piezaIndiceActual }} / {{ pedido.piezas.length }}</span>
+            <span class="badge-suc">{{ pedido.sucursal }}</span>
           </div>
-          <label class="check-row">
-            <input type="checkbox" [(ngModel)]="recordarMovil" />
-            <span>Recordar sesión en este dispositivo</span>
-          </label>
-          @if (errorLogin) {
-            <div class="err-txt">{{ errorLogin }}</div>
-          }
-          <button class="btn-login" [disabled]="autenticando" (click)="iniciarSesionRapida()">
-            {{ autenticando ? 'Ingresando...' : 'Ingresar' }}
+
+          <button class="btn-siguiente-hero" (click)="leerSiguiente()">
+            <span class="material-symbols-rounded">qr_code_scanner</span>
+            Leer siguiente pieza
           </button>
         </div>
-      } @else {
-        <div class="acciones-pegado">
-          <div class="progreso-txt">
-            Progreso del pedido:
-            <strong>{{ cortesListosCount }}/{{ pedido.piezas.length }}</strong> cortadas ·
-            <strong>{{ cantosListosCount }}/{{ pedido.piezas.length }}</strong> con canto
+
+        <h2 class="res-cliente">{{ pedido.cliente }}</h2>
+        <p class="res-material">{{ pedido.material }}</p>
+
+        <div class="res-medida-bar">
+          <span>{{ piezaActual.cantidad }} unidad(es)</span>
+          <strong>{{ piezaActual.largoMm }} × {{ piezaActual.anchoMm }} mm</strong>
+        </div>
+
+        <div class="diagrama-wrap">
+          <svg viewBox="0 0 360 225" class="etq-svg">
+            <rect
+              [attr.x]="svgX"
+              [attr.y]="svgY"
+              [attr.width]="svgRectW"
+              [attr.height]="svgRectH"
+              fill="#ffffff"
+              stroke="#1e293b"
+              stroke-width="2.5"
+            />
+            @if (piezaActual.bordes.top) {
+              <line [attr.x1]="svgX + 4" [attr.y1]="svgY + 8" [attr.x2]="svgX + svgRectW - 4" [attr.y2]="svgY + 8" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
+            }
+            @if (piezaActual.bordes.bottom) {
+              <line [attr.x1]="svgX + 4" [attr.y1]="svgY + svgRectH - 8" [attr.x2]="svgX + svgRectW - 4" [attr.y2]="svgY + svgRectH - 8" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
+            }
+            @if (piezaActual.bordes.left) {
+              <line [attr.x1]="svgX + 8" [attr.y1]="svgY + 4" [attr.x2]="svgX + 8" [attr.y2]="svgY + svgRectH - 4" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
+            }
+            @if (piezaActual.bordes.right) {
+              <line [attr.x1]="svgX + svgRectW - 8" [attr.y1]="svgY + 4" [attr.x2]="svgX + svgRectW - 8" [attr.y2]="svgY + svgRectH - 4" stroke="#dc2626" stroke-width="9" stroke-linecap="round" />
+            }
+            <text [attr.x]="svgX + svgRectW / 2" [attr.y]="svgY + svgRectH + 24" text-anchor="middle" font-size="20" font-weight="900" fill="#0f172a">
+              {{ piezaActual.largoMm }}
+            </text>
+            <text [attr.x]="svgX + svgRectW + 10" [attr.y]="svgY + svgRectH / 2 + 6" text-anchor="start" font-size="20" font-weight="900" fill="#0f172a">
+              {{ piezaActual.anchoMm }}
+            </text>
+          </svg>
+        </div>
+
+        <div
+          class="canto-banner"
+          [class.con-canto]="piezaActual.cantoNombre || piezaActual.bordes.top || piezaActual.bordes.bottom || piezaActual.bordes.left || piezaActual.bordes.right"
+        >
+          @if (piezaActual.cantoNombre) {
+            PEGAR CANTO: <strong>{{ piezaActual.cantoNombre }}</strong>
+          } @else if (piezaActual.bordes.top || piezaActual.bordes.bottom || piezaActual.bordes.left || piezaActual.bordes.right) {
+            LLEVA CANTO (VER BORDE ROJO)
+          } @else {
+            SIN CANTO
+          }
+        </div>
+
+        @if (pedido.piezas.length > 1) {
+          <div class="selector-piezas">
+            <span>Otras piezas de este pedido:</span>
+            <div class="piezas-chips">
+              @for (pz of pedido.piezas; track $index) {
+                <button
+                  class="pz-chip"
+                  [class.activa]="(pz.numero || $index + 1) === piezaIndiceActual"
+                  (click)="seleccionarPieza(pz.numero || $index + 1)"
+                >
+                  #{{ pz.numero || $index + 1 }} ({{ pz.largoMm }}×{{ pz.anchoMm }})
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    } @else {
+      <!-- MODO QR 2: SOLO MARCAR ESTADO DEL PEDIDO (INDEPENDIENTE DE LA PIEZA) -->
+      <section class="resultado-card">
+        <div class="res-top">
+          <div class="res-badges">
+            <span class="badge-num">{{ pedido.numeroPedido }}</span>
+            <span class="badge-suc">{{ pedido.sucursal }}</span>
+            <span class="badge-modo-estado">Estado del Pedido</span>
           </div>
 
-          <div class="turbo-btns">
-            <button
-              class="btn-turbo btn-canto-next"
-              [disabled]="guardando"
-              (click)="marcarPiezaCanto(true, true)"
-            >
-              <span class="material-symbols-rounded">check_circle</span>
-              Canto listo (#{{ piezaIndiceActual }}) y leer siguiente
-            </button>
+          <button class="btn-siguiente-hero" (click)="leerSiguiente()">
+            <span class="material-symbols-rounded">qr_code_scanner</span>
+            Leer siguiente QR
+          </button>
+        </div>
 
-            <button
-              class="btn-turbo"
-              [class.hecho]="piezaActual.cantoListo"
-              [disabled]="guardando"
-              (click)="marcarPiezaCanto(!piezaActual.cantoListo, false)"
-            >
-              {{ piezaActual.cantoListo ? '✓ Canto Pegado' : 'Marcar Canto Listo' }}
-            </button>
+        <h2 class="res-cliente">{{ pedido.cliente }}</h2>
+        <p class="res-material">{{ pedido.material }} · {{ pedido.cantidadPlacas }} placa(s)</p>
 
-            <button
-              class="btn-turbo"
-              [class.hecho]="piezaActual.corteListo"
-              [disabled]="guardando"
-              (click)="marcarPiezaCorte(!piezaActual.corteListo)"
-            >
-              {{ piezaActual.corteListo ? '✓ Corte Listo' : 'Marcar Corte Listo' }}
+        @if (!autenticado) {
+          <div class="login-inline">
+            <h3>Iniciá sesión para marcar estado del pedido</h3>
+            <div class="login-grid">
+              <input type="text" [(ngModel)]="usuarioLogin" placeholder="Usuario (rioblanco / iriarte)" />
+              <input type="password" [(ngModel)]="passwLogin" placeholder="Contraseña" (keyup.enter)="iniciarSesionRapida()" />
+            </div>
+            <label class="check-row">
+              <input type="checkbox" [(ngModel)]="recordarMovil" />
+              <span>Recordar sesión en este dispositivo</span>
+            </label>
+            @if (errorLogin) {
+              <div class="err-txt">{{ errorLogin }}</div>
+            }
+            <button class="btn-login" [disabled]="autenticando" (click)="iniciarSesionRapida()">
+              {{ autenticando ? 'Ingresando...' : 'Ingresar' }}
             </button>
           </div>
-
+        } @else {
           <div class="pedido-estado-rapido">
             <div class="est-grupo">
-              <span>Cortes</span>
+              <span>1. Cortes</span>
               <div class="pills">
                 @for (st of ['Pendiente', 'En corte', 'Listo']; track st) {
                   <button
                     class="pill"
+                    [disabled]="guardando"
                     [class.act-ok]="pedido.estadoCortes === st && st === 'Listo'"
                     [class.act-proc]="pedido.estadoCortes === st && st === 'En corte'"
                     [class.act-pend]="pedido.estadoCortes === st && st === 'Pendiente'"
@@ -207,11 +208,12 @@
             </div>
 
             <div class="est-grupo">
-              <span>Pegado de Cantos</span>
+              <span>2. Pegado de Cantos</span>
               <div class="pills">
                 @for (st of ['Pendiente', 'En pegado', 'Listo', 'No lleva']; track st) {
                   <button
                     class="pill"
+                    [disabled]="guardando"
                     [class.act-ok]="pedido.estadoCantos === st && st === 'Listo'"
                     [class.act-proc]="pedido.estadoCantos === st && st === 'En pegado'"
                     [class.act-pend]="pedido.estadoCantos === st && st === 'Pendiente'"
@@ -223,11 +225,12 @@
             </div>
 
             <div class="est-grupo">
-              <span>Entrega</span>
+              <span>3. Entrega</span>
               <div class="pills">
                 @for (st of ['En taller', 'Listo para retirar', 'Entregado']; track st) {
                   <button
                     class="pill"
+                    [disabled]="guardando"
                     [class.act-ok]="pedido.estadoEntrega === st && st === 'Entregado'"
                     [class.act-proc]="pedido.estadoEntrega === st && st === 'Listo para retirar'"
                     [class.act-neu]="pedido.estadoEntrega === st && st === 'En taller'"
@@ -237,38 +240,22 @@
               </div>
             </div>
           </div>
-        </div>
-      }
-
-      @if (pedido.piezas.length > 1) {
-        <div class="selector-piezas">
-          <span>Saltar a pieza del pedido:</span>
-          <div class="piezas-chips">
-            @for (pz of pedido.piezas; track $index) {
-              <button
-                class="pz-chip"
-                [class.activa]="(pz.numero || $index + 1) === piezaIndiceActual"
-                [class.lista]="pz.cantoListo"
-                (click)="seleccionarPieza(pz.numero || $index + 1)"
-              >
-                #{{ pz.numero || $index + 1 }} ({{ pz.largoMm }}×{{ pz.anchoMm }})
-                @if (pz.cantoListo) { ✓ }
-              </button>
-            }
-          </div>
-        </div>
-      }
-    </section>
+        }
+      </section>
+    }
   }
 
   @if (historial.length > 0) {
     <section class="historial-box">
-      <h3>Últimas piezas escaneadas</h3>
+      <h3>Últimos escaneos</h3>
       <div class="hist-list">
         @for (h of historial; track $index) {
-          <button class="hist-chip" (click)="cargarPedido(h.pedidoId, h.piezaIndice)">
-            <strong>{{ h.numeroPedido }} · P{{ h.piezaIndice }}</strong>
-            <span>{{ h.cliente }} ({{ h.medida }})</span>
+          <button class="hist-chip" (click)="cargarPedido(h.pedidoId, h.piezaIndice, h.modo)">
+            <strong>
+              {{ h.numeroPedido }}
+              @if (h.modo === 'etiqueta') { · P{{ h.piezaIndice }} } @else { · Estado }
+            </strong>
+            <span>{{ h.cliente }}@if (h.modo === 'etiqueta' && h.medida) { ({{ h.medida }}) }</span>
           </button>
         }
       </div>

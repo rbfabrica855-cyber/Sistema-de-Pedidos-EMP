@@ -222,6 +222,16 @@
   color: #1e40af;
 }
 
+.badge-modo-estado {
+  width: auto;
+  padding: 0.28rem 0.7rem;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
 .btn-siguiente-hero {
   width: auto;
   display: inline-flex;
@@ -270,7 +280,7 @@
 }
 
 .res-medida-bar strong {
-  font-size: 1.3rem;
+  font-size: 1.65rem;
 }
 
 .diagrama-wrap {
@@ -279,22 +289,24 @@
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  padding: 0.4rem;
+  padding: 0.5rem;
 }
 
 .etq-svg {
-  max-width: 380px;
+  width: 100%;
+  max-width: 480px;
   height: auto;
 }
 
 .canto-banner {
-  margin-top: 0.65rem;
+  margin-top: 0.75rem;
   text-align: center;
-  padding: 0.65rem;
+  padding: 0.8rem;
   border-radius: 10px;
   background: #f1f5f9;
   color: #475569;
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 900;
 }
 
 .canto-banner.con-canto {
