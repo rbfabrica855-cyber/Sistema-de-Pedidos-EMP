@@ -1,8 +1,28 @@
+const fs = require('fs');
+const path = require('path');
 const PedidoCorte = require('../models/PedidoCorte');
 const { combinarPedidoLepton } = require('../utils/leptonParser');
 const { buildZipBuffer } = require('../utils/zipBuilder');
 const { injectDualQrIntoEmf } = require('../utils/emfQrInjector');
 const { calcularEstadisticasPedidos } = require('../utils/estadisticasPedidos');
+
+function emitirAlertaPedido(req, evento, pedido) {
+  try {
+    const io = req.app?.get('io');
+    if (!io || !pedido) return;
+    io.emit(evento, {
+      _id: pedido._id,
+      numeroPedido: pedido.numeroPedido,
+      cliente: pedido.cliente,
+      sucursal: pedido.sucursal,
+      sucursalOrigen: pedido.sucursalOrigen,
+      material: pedido.material,
+      cantidadPlacas: pedido.cantidadPlacas,
+      fechaPedido: pedido.fechaPedido,
+      versionPedido: pedido.versionPedido || 1,
+    });
+  } catch (e) {}
+}
 
 async function generarNumeroPedido() {
   const ultimo = await PedidoCorte.findOne().sort({ createdAt: -1, _id: -1 }).lean();
@@ -339,6 +359,7 @@ exports.importarPedido = async (req, res) => {
     await nuevo.save();
     const pedidoRespuesta = nuevo.toObject();
     delete pedidoRespuesta.archivosOriginales;
+    emitirAlertaPedido(req, 'pedido-nuevo', pedidoRespuesta);
 
     res.status(201).json({
       status: '1',
@@ -414,6 +435,7 @@ exports.reimportarPedido = async (req, res) => {
     await pedido.save();
     const pedidoRespuesta = pedido.toObject();
     delete pedidoRespuesta.archivosOriginales;
+    emitirAlertaPedido(req, 'pedido-actualizado', pedidoRespuesta);
 
     res.json({
       status: '1',
@@ -496,6 +518,30 @@ exports.descargarLoteZip = async (req, res) => {
   }
 };
 
+exports.descargarScriptOrganizador = (_req, res) => {
+  try {
+    const dir = path.join(__dirname, '..', 'scripts-rioblanco');
+    const files = ['Organizar_Descargas_EMP.ps1', 'Iniciar_Organizador_EMP.bat', 'README_RIO_BLANCO.txt'];
+    const entries = files
+      .filter((f) => fs.existsSync(path.join(dir, f)))
+      .map((f) => ({
+        name: `Organizador_EMP_RioBlanco/${f}`,
+        data: fs.readFileSync(path.join(dir, f)),
+      }));
+
+    if (entries.length === 0) {
+      return res.status(404).json({ msg: 'Script organizador no disponible.' });
+    }
+
+    const zipBuf = buildZipBuffer(entries);
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="Organizador_EMP_RioBlanco.zip"');
+    res.send(zipBuf);
+  } catch (error) {
+    res.status(500).json({ msg: 'Error al generar script organizador', error: error.message });
+  }
+};
+
 exports.crearPedidoManual = async (req, res) => {
   try {
     const numeroPedido = await generarNumeroPedido();
@@ -526,6 +572,7 @@ exports.crearPedidoManual = async (req, res) => {
     });
 
     await nuevo.save();
+    emitirAlertaPedido(req, 'pedido-nuevo', nuevo);
     res.status(201).json({ status: '1', msg: `Pedido ${numeroPedido} creado`, pedido: nuevo });
   } catch (error) {
     console.error('Error al crear pedido manual:', error);

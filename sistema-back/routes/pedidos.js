@@ -9,6 +9,7 @@ router.get('/etiqueta-publica/:id', ctrl.obtenerEtiquetaPublica);
 
 router.get('/', checkToken, ctrl.obtenerPedidos);
 router.get('/estadisticas', checkToken, ctrl.obtenerEstadisticas);
+router.get('/script-organizador', checkToken, ctrl.descargarScriptOrganizador);
 router.post('/descargar-lote', checkToken, ctrl.descargarLoteZip);
 router.get('/:id/descargar', checkToken, ctrl.descargarCarpetaZip);
 router.get('/:id', checkToken, ctrl.obtenerPedidoPorId);

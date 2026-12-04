@@ -32,6 +32,7 @@ const io = socketIo(server, {
     methods: ["GET", "POST"],
   },
 });
+app.set("io", io);
 
 conectarDB();
 

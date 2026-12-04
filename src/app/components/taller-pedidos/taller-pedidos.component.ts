@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subscription } from 'rxjs';
 import {
   EstadoCantos,
   EstadoCortes,
@@ -12,6 +13,7 @@ import {
 } from '../../models/pedido-corte';
 import { LoginService } from '../../services/login.service';
 import { PedidoCorteService } from '../../services/pedido-corte.service';
+import { SocketService } from '../../services/socket.service';
 import { leerPaqueteLeptonUnico, PaqueteLeptonLeido } from '../../utils/lepton-files.util';
 import { NavComponent } from '../main-page/nav/nav.component';
 
@@ -21,6 +23,15 @@ export interface GrupoDiaTaller {
   pendientesDescarga: number;
 }
 
+export interface AlertaPedidoEntrante {
+  id: string;
+  numeroPedido: string;
+  cliente: string;
+  material: string;
+  cantidadPlacas: number;
+  tipo: 'nuevo' | 'modificado';
+}
+
 @Component({
   selector: 'app-taller-pedidos',
   standalone: true,
@@ -28,7 +39,7 @@ export interface GrupoDiaTaller {
   templateUrl: './taller-pedidos.component.html',
   styleUrl: './taller-pedidos.component.css',
 })
-export class TallerPedidosComponent implements OnInit {
+export class TallerPedidosComponent implements OnInit, OnDestroy {
   pedidos: PedidoCorte[] = [];
   gruposPorDia: GrupoDiaTaller[] = [];
   cargando = false;
@@ -43,6 +54,16 @@ export class TallerPedidosComponent implements OnInit {
   filtroDescarga = 'Todos';
   busqueda = '';
 
+  // Alertas en tiempo real de nuevos pedidos / modificaciones
+  alertasNuevas: AlertaPedidoEntrante[] = [];
+  sonidoActivo = true;
+  permisoNotif: string = 'default';
+  private baseTitle = 'El Mundo de las Placas - EMP';
+  private pedidosConocidos = new Map<string, number>();
+  private inicializadoConocidos = false;
+  private subs: Subscription[] = [];
+  private pollTimer: any = null;
+
   // Modal de re-importación XML/EMF para modificar pedido
   reimportarObjetivo: PedidoCorte | null = null;
   reimportarPaquete: PaqueteLeptonLeido | null = null;
@@ -53,17 +74,158 @@ export class TallerPedidosComponent implements OnInit {
   constructor(
     private pedidoService: PedidoCorteService,
     public _loginService: LoginService,
+    private socketService: SocketService,
+    private titleService: Title,
     private toastr: ToastrService
   ) {}
 
   ngOnInit(): void {
     const suc = this._loginService.sucursalLogged();
     this.filtroSucursal = suc === 'Rio Blanco' ? 'Rio Blanco' : 'Todas';
+    if (typeof localStorage !== 'undefined') {
+      this.sonidoActivo = localStorage.getItem('emp_alerta_sonido') !== 'off';
+    }
+    if (typeof Notification !== 'undefined') {
+      this.permisoNotif = Notification.permission;
+    }
+    this.baseTitle = this.titleService.getTitle() || this.baseTitle;
+
     this.cargarPedidos();
+    this.suscribirAlertasTiempoReal();
   }
 
-  cargarPedidos(): void {
-    this.cargando = true;
+  ngOnDestroy(): void {
+    this.subs.forEach((s) => s.unsubscribe());
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+    this.titleService.setTitle(this.baseTitle);
+  }
+
+  private suscribirAlertasTiempoReal(): void {
+    this.subs.push(
+      this.socketService.onNuevoPedido().subscribe((p) => {
+        if (!p?._id) return;
+        this.registrarNovedad(p, 'nuevo');
+        this.cargarPedidos(true);
+      })
+    );
+    this.subs.push(
+      this.socketService.onPedidoActualizado().subscribe((p) => {
+        if (!p?._id) return;
+        this.registrarNovedad(p, 'modificado');
+        this.cargarPedidos(true);
+      })
+    );
+
+    // Respaldo cada 20s por si el socket se desconectó o Render estaba reactivándose
+    this.pollTimer = setInterval(() => {
+      this.cargarPedidos(true);
+    }, 20000);
+  }
+
+  toggleSonido(): void {
+    this.sonidoActivo = !this.sonidoActivo;
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('emp_alerta_sonido', this.sonidoActivo ? 'on' : 'off');
+    }
+    if (this.sonidoActivo) {
+      this.reproducirChime();
+    }
+  }
+
+  async solicitarNotificaciones(): Promise<void> {
+    if (typeof Notification === 'undefined') {
+      this.toastr.info('Este navegador no soporta notificaciones de escritorio.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    this.permisoNotif = perm;
+    if (perm === 'granted') {
+      this.toastr.success('Alertas de Windows activadas para nuevos pedidos.');
+    }
+  }
+
+  descartarAlertas(): void {
+    this.alertasNuevas = [];
+    this.titleService.setTitle(this.baseTitle);
+  }
+
+  private registrarNovedad(p: any, tipo: 'nuevo' | 'modificado'): void {
+    const id = String(p._id || '');
+    if (!id) return;
+    const version = Number(p.versionPedido) || 1;
+    const versionPrevia = this.pedidosConocidos.get(id);
+
+    if (tipo === 'nuevo' && versionPrevia !== undefined) return;
+    if (tipo === 'modificado' && versionPrevia !== undefined && version <= versionPrevia) return;
+
+    this.pedidosConocidos.set(id, version);
+    const yaEnBanner = this.alertasNuevas.some((a) => a.id === id && a.tipo === tipo);
+    if (!yaEnBanner) {
+      this.alertasNuevas = [
+        {
+          id,
+          numeroPedido: p.numeroPedido || 'PEDIDO',
+          cliente: p.cliente || 'Cliente',
+          material: p.material || '',
+          cantidadPlacas: Number(p.cantidadPlacas) || 1,
+          tipo,
+        },
+        ...this.alertasNuevas,
+      ].slice(0, 10);
+    }
+
+    this.titleService.setTitle(`(${this.alertasNuevas.length} NUEVO) EMP Pedidos`);
+    if (this.sonidoActivo) {
+      this.reproducirChime();
+    }
+
+    const tituloNotif =
+      tipo === 'nuevo'
+        ? `Nuevo pedido ${p.numeroPedido || ''}: ${p.cliente || ''}`
+        : `Pedido modificado ${p.numeroPedido || ''} (v${version}): ${p.cliente || ''}`;
+
+    this.toastr.info(tituloNotif, tipo === 'nuevo' ? '🔔 Ingresó un pedido' : '🔄 Pedido actualizado');
+
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      try {
+        new Notification(tituloNotif, {
+          body: `${p.material || ''} · ${p.cantidadPlacas || 1} placa(s)`,
+        });
+      } catch {
+        // Ignorar en entornos sin soporte constructor Notification directo
+      }
+    }
+  }
+
+  private reproducirChime(): void {
+    try {
+      const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notas = [880, 1174.66];
+      notas.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.18, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.3);
+      });
+    } catch {
+      // Autoplay de audio requiere interacción previa del usuario
+    }
+  }
+
+  cargarPedidos(silencioso = false): void {
+    if (!silencioso) this.cargando = true;
     this.pedidoService
       .getPedidos({
         sucursal: this.filtroSucursal,
@@ -75,13 +237,35 @@ export class TallerPedidosComponent implements OnInit {
       })
       .subscribe({
         next: (data) => {
+          if (!this.inicializadoConocidos) {
+            for (const item of data) {
+              if (item._id) {
+                this.pedidosConocidos.set(item._id, item.versionPedido || 1);
+              }
+            }
+            this.inicializadoConocidos = true;
+          } else {
+            for (const item of data) {
+              if (!item._id) continue;
+              const prevV = this.pedidosConocidos.get(item._id);
+              const curV = item.versionPedido || 1;
+              if (prevV === undefined) {
+                this.registrarNovedad(item, 'nuevo');
+              } else if (curV > prevV) {
+                this.registrarNovedad(item, 'modificado');
+              }
+            }
+          }
+
           this.pedidos = data;
           this.reconstruirGrupos();
-          this.cargando = false;
+          if (!silencioso) this.cargando = false;
         },
         error: () => {
-          this.cargando = false;
-          this.toastr.error('No se pudieron cargar los pedidos.');
+          if (!silencioso) {
+            this.cargando = false;
+            this.toastr.error('No se pudieron cargar los pedidos.');
+          }
         },
       });
   }
@@ -217,6 +401,16 @@ export class TallerPedidosComponent implements OnInit {
           this.toastr.error('Error al generar la descarga masiva.');
         },
       });
+  }
+
+  descargarScriptOrganizador(): void {
+    this.pedidoService.descargarScriptOrganizador().subscribe({
+      next: (blob) => {
+        this.dispararDescargaBlob(blob, 'Organizador_EMP_RioBlanco.zip');
+        this.toastr.success('Script descargado. Descomprimilo en Rio Blanco y abrí Iniciar_Organizador_EMP.bat.');
+      },
+      error: () => this.toastr.error('No se pudo descargar el script organizador.'),
+    });
   }
 
   private dispararDescargaBlob(blob: Blob, filename: string): void {

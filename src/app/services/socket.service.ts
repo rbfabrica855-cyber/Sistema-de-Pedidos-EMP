@@ -40,5 +40,21 @@ export class SocketService {
       });
     });
   }
+
+  onNuevoPedido(): Observable<any> {
+    return new Observable((observer) => {
+      const handler = (data: any) => observer.next(data);
+      this.socket.on('pedido-nuevo', handler);
+      return () => this.socket.off('pedido-nuevo', handler);
+    });
+  }
+
+  onPedidoActualizado(): Observable<any> {
+    return new Observable((observer) => {
+      const handler = (data: any) => observer.next(data);
+      this.socket.on('pedido-actualizado', handler);
+      return () => this.socket.off('pedido-actualizado', handler);
+    });
+  }
   
 }

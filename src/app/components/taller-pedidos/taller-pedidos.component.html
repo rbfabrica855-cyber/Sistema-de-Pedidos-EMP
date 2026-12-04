@@ -9,6 +9,20 @@
         @if (_loginService.sucursalLogged()) {
           <span class="badge-sucursal">Sucursal {{ _loginService.sucursalLogged() }}</span>
         }
+        <button class="pill-alerta-ctrl" [class.activo]="sonidoActivo" (click)="toggleSonido()">
+          <span class="material-symbols-rounded">{{ sonidoActivo ? 'volume_up' : 'volume_off' }}</span>
+          {{ sonidoActivo ? 'Sonido activo' : 'Silenciado' }}
+        </button>
+        @if (permisoNotif !== 'granted') {
+          <button class="pill-alerta-ctrl" (click)="solicitarNotificaciones()">
+            <span class="material-symbols-rounded">notifications_active</span>
+            Activar avisos Windows
+          </button>
+        }
+        <button class="pill-alerta-ctrl" (click)="descargarScriptOrganizador()" title="Descargar script para descomprimir y juntar pedidos por día en la carpeta optimizaciones">
+          <span class="material-symbols-rounded">drive_folder_upload</span>
+          Script PC (optimizaciones)
+        </button>
       </p>
     </div>
     <div class="header-actions">
@@ -34,6 +48,38 @@
       </button>
     </div>
   </header>
+
+  @if (alertasNuevas.length > 0) {
+    <section class="alerta-entrante-banner">
+      <div class="alerta-info">
+        <span class="material-symbols-rounded campana-animada">notifications_active</span>
+        <div>
+          <strong>
+            @if (alertasNuevas.length === 1) {
+              {{ alertasNuevas[0].tipo === 'nuevo' ? '¡Entró 1 pedido nuevo!' : '¡Pedido modificado!' }}
+              {{ alertasNuevas[0].numeroPedido }} — {{ alertasNuevas[0].cliente }}
+            } @else {
+              ¡Ingresaron o se actualizaron {{ alertasNuevas.length }} pedidos!
+            }
+          </strong>
+          <small>
+            @for (a of alertasNuevas.slice(0, 3); track a.id + a.tipo) {
+              <span class="alerta-chip">
+                {{ a.numeroPedido }} ({{ a.cliente }} · {{ a.cantidadPlacas }} pl)
+              </span>
+            }
+          </small>
+        </div>
+      </div>
+      <div class="alerta-actions">
+        <button class="btn-sm btn-descargar" [disabled]="descargandoLote" (click)="descargarLote(true); descartarAlertas()">
+          <span class="material-symbols-rounded">download</span>
+          Descargar Pendientes
+        </button>
+        <button class="btn-sm btn-detalle" (click)="descartarAlertas()">Marcar visto</button>
+      </div>
+    </section>
+  }
 
   <section class="kpis-grid">
     <div class="kpi-card">

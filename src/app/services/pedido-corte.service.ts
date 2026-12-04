@@ -80,6 +80,13 @@ export class PedidoCorteService {
     });
   }
 
+  descargarScriptOrganizador(): Observable<Blob> {
+    return this.http.get(`${this.url}/script-organizador`, {
+      ...this.headers(),
+      responseType: 'blob',
+    });
+  }
+
   descargarLoteZip(opciones: {
     ids?: string[];
     soloPendientes?: boolean;

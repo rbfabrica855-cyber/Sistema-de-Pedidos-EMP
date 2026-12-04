@@ -95,6 +95,96 @@
   color: #fff;
 }
 
+.pill-alerta-ctrl {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 99px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--fondoCard);
+  color: var(--textoSecundario);
+  border: 1px solid var(--bordeOscuro);
+}
+
+.pill-alerta-ctrl.activo {
+  background: #164e38;
+  color: #bbf7d0;
+  border-color: #22c55e;
+}
+
+.pill-alerta-ctrl .material-symbols-rounded {
+  width: auto;
+  font-size: 1rem;
+  color: inherit;
+}
+
+.alerta-entrante-banner {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #0f172a;
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  padding: 0.9rem 1.15rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.25);
+}
+
+.alerta-info {
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.alerta-info > div {
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.alerta-info strong {
+  color: #78350f;
+  font-size: 1.05rem;
+}
+
+.alerta-info small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.alerta-chip {
+  width: auto;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #f59e0b;
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.campana-animada {
+  width: auto;
+  font-size: 2rem;
+  color: #b45309;
+}
+
+.alerta-actions {
+  width: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .dias-lista {
   display: flex;
   flex-direction: column;
