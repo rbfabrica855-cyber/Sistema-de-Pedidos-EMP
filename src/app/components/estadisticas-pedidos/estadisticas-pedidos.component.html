@@ -1,0 +1,306 @@
+<app-nav></app-nav>
+
+<div class="stats-page">
+  <header class="stats-header">
+    <div>
+      <h1>Estadísticas de Taller y Producción</h1>
+      <p class="sub">Placas cortadas, colores y materiales más solicitados, consumo de cantos y rendimiento.</p>
+    </div>
+    <div class="header-btns">
+      <button class="btn-top btn-csv" [disabled]="!datos" (click)="exportarCsv()">
+        <span class="material-symbols-rounded">download</span>
+        Exportar CSV
+      </button>
+      <button class="btn-top btn-volver" routerLink="/taller">
+        <span class="material-symbols-rounded">arrow_back</span>
+        Volver al Tablero
+      </button>
+    </div>
+  </header>
+
+  <section class="filtros-panel">
+    <div class="rangos-pills">
+      <button class="rango-pill" [class.activo]="rangoActivo === 'todo'" (click)="aplicarRango('todo')">Todo el historial</button>
+      <button class="rango-pill" [class.activo]="rangoActivo === 'hoy'" (click)="aplicarRango('hoy')">Hoy</button>
+      <button class="rango-pill" [class.activo]="rangoActivo === '7d'" (click)="aplicarRango('7d')">Últimos 7 días</button>
+      <button class="rango-pill" [class.activo]="rangoActivo === '30d'" (click)="aplicarRango('30d')">Últimos 30 días</button>
+    </div>
+
+    <div class="filtros-inputs">
+      <label class="campo">
+        <span>Sucursal destino</span>
+        <select [(ngModel)]="filtroSucursal" (change)="cargarEstadisticas()">
+          <option value="Todas">Todas</option>
+          <option value="Rio Blanco">Rio Blanco</option>
+          <option value="Iriarte">Iriarte</option>
+        </select>
+      </label>
+      <label class="campo">
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="fechaDesde" (change)="rangoActivo = 'custom'; cargarEstadisticas()" />
+      </label>
+      <label class="campo">
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="fechaHasta" (change)="rangoActivo = 'custom'; cargarEstadisticas()" />
+      </label>
+      <button class="btn-aplicar" (click)="cargarEstadisticas()">Actualizar</button>
+    </div>
+  </section>
+
+  @if (cargando) {
+    <div class="estado-box">Calculando estadísticas...</div>
+  } @else if (!datos || datos.resumen.totalPedidos === 0) {
+    <div class="estado-box">
+      <p>No hay pedidos cargados en este rango todavía.</p>
+    </div>
+  } @else {
+    <section class="kpis-grid">
+      <article class="kpi-card kpi-verde">
+        <span class="kpi-titulo">Placas Cortadas</span>
+        <strong class="kpi-valor">{{ datos.resumen.placasCortadas }} / {{ datos.resumen.totalPlacas }}</strong>
+        <div class="mini-progress">
+          <div class="mini-fill" [style.width.%]="porcentajePlacasCortadas"></div>
+        </div>
+        <small>{{ porcentajePlacasCortadas }}% cortadas · {{ datos.resumen.placasEnCorte }} en corte · {{ datos.resumen.placasPendientes }} pendientes</small>
+      </article>
+
+      <article class="kpi-card kpi-oro">
+        <span class="kpi-titulo">Color Más Usado</span>
+        <strong class="kpi-valor kpi-texto">{{ topColor ? topColor.color : '—' }}</strong>
+        <small>
+          {{ topColor ? topColor.placas : 0 }} placa(s) · {{ topColor ? topColor.porcentajePlacas : 0 }}% del total
+          ({{ topColor ? topColor.placasCortadas : 0 }} cortadas)
+        </small>
+      </article>
+
+      <article class="kpi-card kpi-azul">
+        <span class="kpi-titulo">Piezas y Superficie</span>
+        <strong class="kpi-valor">{{ datos.resumen.totalPiezas }} pzs</strong>
+        <small>
+          {{ datos.resumen.m2PiezasTotal }} m² en piezas / {{ datos.resumen.m2PlacasTotal }} m² en placas ({{ datos.resumen.aprovechamientoPct }}% uso)
+        </small>
+      </article>
+
+      <article class="kpi-card kpi-rojo">
+        <span class="kpi-titulo">Pegado de Cantos</span>
+        <strong class="kpi-valor">{{ datos.resumen.metrosCantoTotal }} m</strong>
+        <small>
+          {{ datos.resumen.metrosCantoPegados }} m pegados · {{ datos.resumen.piezasConCantoListo }} pzs listas
+        </small>
+      </article>
+    </section>
+
+    <div class="stats-columns">
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Ranking de Colores y Materiales</h2>
+          <div class="switch-tabs">
+            <button [class.activo]="vistaRanking === 'colores'" (click)="vistaRanking = 'colores'">Por Color</button>
+            <button [class.activo]="vistaRanking === 'materiales'" (click)="vistaRanking = 'materiales'">Por Material Exacto</button>
+          </div>
+        </div>
+
+        @if (vistaRanking === 'colores') {
+          <div class="barras-lista">
+            @for (c of datos.coloresMasUsados; track c.color; let i = $index) {
+              <div class="barra-item">
+                <div class="barra-top">
+                  <span class="rank-num">#{{ i + 1 }}</span>
+                  <strong class="barra-nombre">{{ c.color }}</strong>
+                  <span class="barra-metric">{{ c.placas }} pl ({{ c.porcentajePlacas }}%)</span>
+                </div>
+                <div class="barra-track">
+                  <div class="barra-fill fill-oro" [style.width.%]="c.porcentajePlacas"></div>
+                  <div
+                    class="barra-fill fill-verde"
+                    [style.width.%]="barraPct(c.placasCortadas, datos.resumen.totalPlacas)"
+                  ></div>
+                </div>
+                <div class="barra-sub">
+                  <span>{{ c.placasCortadas }} cortadas</span>
+                  <span>{{ c.pedidos }} pedido(s) · {{ c.piezas }} pzs · {{ c.m2 }} m²</span>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="barras-lista">
+            @for (m of datos.materialesMasUsados; track m.material; let i = $index) {
+              <div class="barra-item">
+                <div class="barra-top">
+                  <span class="rank-num">#{{ i + 1 }}</span>
+                  <strong class="barra-nombre">{{ m.material }}</strong>
+                  <span class="barra-metric">{{ m.placas }} pl ({{ m.porcentajePlacas }}%)</span>
+                </div>
+                <div class="barra-track">
+                  <div class="barra-fill fill-azul" [style.width.%]="m.porcentajePlacas"></div>
+                </div>
+                <div class="barra-sub">
+                  <span>{{ m.placasCortadas }} cortadas · {{ m.espesorMm }} mm</span>
+                  <span>{{ m.pedidos }} pedido(s) · {{ m.m2 }} m²</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Cantos Más Usados (metros lineales)</h2>
+        </div>
+
+        @if (datos.cantosMasUsados.length === 0) {
+          <p class="vacio-mini">Sin cantos registrados en este período.</p>
+        } @else {
+          <div class="barras-lista">
+            @for (ct of datos.cantosMasUsados; track ct.canto) {
+              <div class="barra-item">
+                <div class="barra-top">
+                  <strong class="barra-nombre">{{ ct.canto }}</strong>
+                  <span class="barra-metric">{{ ct.metros }} m</span>
+                </div>
+                <div class="barra-track">
+                  <div class="barra-fill fill-rojo" [style.width.%]="barraPct(ct.metros, maxMetrosCanto)"></div>
+                </div>
+                <div class="barra-sub">
+                  <span>{{ ct.piezas }} pieza(s)</span>
+                  <span>{{ ct.pedidos }} pedido(s)</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="sub-seccion">
+          <h3>Espesores Solicitados</h3>
+          <div class="espesores-grid">
+            @for (esp of datos.porEspesor; track esp.label) {
+              <div class="esp-chip">
+                <strong>{{ esp.label }}</strong>
+                <span>{{ esp.placas }} pl ({{ esp.porcentajePlacas }}%)</span>
+                <small>{{ esp.placasCortadas }} cortadas</small>
+              </div>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="stats-columns">
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Placas por Día (Cortadas vs Totales)</h2>
+        </div>
+        <div class="dias-stats">
+          @for (d of datos.porDia; track d.fecha) {
+            <div class="dia-stat-row">
+              <div class="dia-lbl">
+                <strong>{{ d.fecha }}</strong>
+                <small>{{ d.pedidos }} ped · {{ d.piezas }} pzs</small>
+              </div>
+              <div class="dia-bar-wrap">
+                <div class="barra-track">
+                  <div class="barra-fill fill-gris" [style.width.%]="barraPct(d.placas, maxPlacasDia)"></div>
+                  <div class="barra-fill fill-verde" [style.width.%]="barraPct(d.placasCortadas, maxPlacasDia)"></div>
+                </div>
+              </div>
+              <div class="dia-nums">
+                <strong>{{ d.placasCortadas }}/{{ d.placas }}</strong>
+                <small>placas</small>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-head">
+          <h2>Estado General y Sucursales</h2>
+        </div>
+
+        <div class="resumen-estados">
+          <div class="est-col">
+            <h4>Cortes</h4>
+            <div class="kv"><span>Pendiente</span><strong>{{ datos.estados.cortes['Pendiente'] || 0 }}</strong></div>
+            <div class="kv"><span>En corte</span><strong>{{ datos.estados.cortes['En corte'] || 0 }}</strong></div>
+            <div class="kv"><span>Listo</span><strong>{{ datos.estados.cortes['Listo'] || 0 }}</strong></div>
+          </div>
+          <div class="est-col">
+            <h4>Cantos</h4>
+            <div class="kv"><span>Pendiente</span><strong>{{ datos.estados.cantos['Pendiente'] || 0 }}</strong></div>
+            <div class="kv"><span>En pegado</span><strong>{{ datos.estados.cantos['En pegado'] || 0 }}</strong></div>
+            <div class="kv"><span>Listo</span><strong>{{ datos.estados.cantos['Listo'] || 0 }}</strong></div>
+            <div class="kv"><span>No lleva</span><strong>{{ datos.estados.cantos['No lleva'] || 0 }}</strong></div>
+          </div>
+          <div class="est-col">
+            <h4>Entrega</h4>
+            <div class="kv"><span>En taller</span><strong>{{ datos.estados.entrega['En taller'] || 0 }}</strong></div>
+            <div class="kv"><span>Listo p/ retirar</span><strong>{{ datos.estados.entrega['Listo para retirar'] || 0 }}</strong></div>
+            <div class="kv"><span>Entregado</span><strong>{{ datos.estados.entrega['Entregado'] || 0 }}</strong></div>
+          </div>
+        </div>
+
+        <div class="sub-seccion">
+          <h3>Por Sucursal Destino</h3>
+          <div class="suc-cards">
+            @for (s of datos.porSucursal; track s.sucursal) {
+              <div class="suc-item">
+                <strong>{{ s.sucursal }}</strong>
+                <span>{{ s.pedidos }} pedidos · {{ s.placas }} placas ({{ s.placasCortadas }} cortadas)</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="sub-seccion">
+          <h3>Flujo de Archivos y Modificaciones</h3>
+          <div class="suc-cards">
+            <div class="suc-item">
+              <strong>Descargados Rio Blanco</strong>
+              <span>{{ datos.resumen.pedidosDescargados }} descargados · {{ datos.resumen.pedidosPendientesDescarga }} pendientes</span>
+            </div>
+            <div class="suc-item">
+              <strong>Re-importados / Modificados</strong>
+              <span>{{ datos.resumen.pedidosModificados }} pedido(s) actualizados</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel-card">
+      <div class="panel-head">
+        <h2>Top Clientes por Volumen de Placas</h2>
+      </div>
+      <div class="tabla-wrap">
+        <table class="tabla-clientes">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Cliente</th>
+              <th>Pedidos</th>
+              <th>Placas Totales</th>
+              <th>Placas Cortadas</th>
+              <th>Piezas</th>
+              <th>Último Pedido</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cl of datos.topClientes; track cl.cliente; let idx = $index) {
+              <tr>
+                <td>{{ idx + 1 }}</td>
+                <td><strong>{{ cl.cliente }}</strong></td>
+                <td>{{ cl.pedidos }}</td>
+                <td>{{ cl.placas }}</td>
+                <td>{{ cl.placasCortadas }}</td>
+                <td>{{ cl.piezas }}</td>
+                <td>{{ cl.ultimaFecha }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

@@ -22,6 +22,7 @@
                 <button *ngIf="!_loginService.userLoggedIn()" class="nav-item login-button" routerLink="/login" (click)="toggleMenu()">Iniciar Sesión</button>
                 <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item turno-button" routerLink="/pasaje-pedidos" (click)="toggleMenu()">PASAR PEDIDOS</button>
                 <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item misturnos-button" routerLink="/taller" (click)="toggleMenu()">TABLERO TALLER</button>
+                <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item" routerLink="/estadisticas" (click)="toggleMenu()">📊 ESTADÍSTICAS</button>
                 <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item panel-button" routerLink="/escaner" (click)="toggleMenu()">📷 ESCÁNER QR</button>
                 <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item turno-button" routerLink="/especialidades" (click)="toggleMenu()">HACER PEDIDO</button>
                 <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item misturnos-button" routerLink="/mis-turnos" (click)="toggleMenu()">MIS PEDIDOS</button>
@@ -49,6 +50,7 @@
             <button *ngIf="!_loginService.userLoggedIn()" class="nav-item login-button" routerLink="/login">Iniciar Sesión</button>
             <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item turno-button" routerLink="/pasaje-pedidos">PASAR PEDIDOS</button>
             <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item misturnos-button" routerLink="/taller">TABLERO TALLER</button>
+            <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item" routerLink="/estadisticas">📊 ESTADÍSTICAS</button>
             <button *ngIf="_loginService.userLoggedIn() && (_loginService.rolLogged() === 'sucursal' || _loginService.rolLogged() === 'admin')" class="nav-item panel-button" routerLink="/escaner">📷 ESCÁNER QR</button>
             <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item turno-button" routerLink="/especialidades">HACER PEDIDO</button>
             <button *ngIf="_loginService.userLoggedIn() && _loginService.rolLogged() === 'paciente'" class="nav-item misturnos-button" routerLink="/mis-turnos">MIS PEDIDOS</button>

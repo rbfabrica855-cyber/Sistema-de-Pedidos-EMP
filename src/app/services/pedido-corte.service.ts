@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { baseUrl } from '../../environments/environment';
-import { PedidoCorte } from '../models/pedido-corte';
+import { EstadisticasPedidosResponse, PedidoCorte } from '../models/pedido-corte';
 
 @Injectable({
   providedIn: 'root',
@@ -53,6 +53,21 @@ export class PedidoCorteService {
 
   getPedidoById(id: string): Observable<PedidoCorte> {
     return this.http.get<PedidoCorte>(`${this.url}/${id}`, this.headers());
+  }
+
+  getEstadisticas(filtros: {
+    sucursal?: string;
+    desde?: string;
+    hasta?: string;
+  } = {}): Observable<EstadisticasPedidosResponse> {
+    let params = new HttpParams();
+    if (filtros.sucursal) params = params.set('sucursal', filtros.sucursal);
+    if (filtros.desde) params = params.set('desde', filtros.desde);
+    if (filtros.hasta) params = params.set('hasta', filtros.hasta);
+    return this.http.get<EstadisticasPedidosResponse>(`${this.url}/estadisticas`, {
+      ...this.headers(),
+      params,
+    });
   }
 
   descargarCarpetaZip(id: string): Observable<Blob> {

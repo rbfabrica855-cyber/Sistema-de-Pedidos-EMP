@@ -2,6 +2,7 @@ const PedidoCorte = require('../models/PedidoCorte');
 const { combinarPedidoLepton } = require('../utils/leptonParser');
 const { buildZipBuffer } = require('../utils/zipBuilder');
 const { injectDualQrIntoEmf } = require('../utils/emfQrInjector');
+const { calcularEstadisticasPedidos } = require('../utils/estadisticasPedidos');
 
 async function generarNumeroPedido() {
   const ultimo = await PedidoCorte.findOne().sort({ createdAt: -1, _id: -1 }).lean();
@@ -206,6 +207,23 @@ exports.obtenerPedidos = async (req, res) => {
   } catch (error) {
     console.error('Error al obtener pedidos:', error);
     res.status(500).json({ msg: 'Error al obtener pedidos', error: error.message });
+  }
+};
+
+exports.obtenerEstadisticas = async (req, res) => {
+  try {
+    const { sucursal = 'Todas', desde = '', hasta = '' } = req.query;
+    const pedidos = await PedidoCorte.find({})
+      .select(
+        'numeroPedido cliente sucursal fechaPedido material espesorMm placaLargoMm placaAnchoMm cantidadPlacas piezas llevaCantos estadoCortes estadoCantos estadoEntrega descargadoPorRioBlanco versionPedido createdAt'
+      )
+      .lean();
+
+    const stats = calcularEstadisticasPedidos(pedidos, { sucursal, desde, hasta });
+    res.json(stats);
+  } catch (error) {
+    console.error('Error al calcular estadísticas:', error);
+    res.status(500).json({ msg: 'Error al calcular estadísticas', error: error.message });
   }
 };
 

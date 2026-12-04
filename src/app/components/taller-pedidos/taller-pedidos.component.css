@@ -90,6 +90,11 @@
   color: #fff;
 }
 
+.btn-stats {
+  background: #0f766e;
+  color: #fff;
+}
+
 .dias-lista {
   display: flex;
   flex-direction: column;

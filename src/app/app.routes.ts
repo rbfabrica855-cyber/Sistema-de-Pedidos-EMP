@@ -37,6 +37,7 @@ import { EtiquetasViewerComponent } from './components/etiquetas-viewer/etiqueta
 import { SeguimientoClientesComponent } from './components/seguimiento-clientes/seguimiento-clientes.component';
 import { PedidoEstadoQrComponent } from './components/pedido-estado-qr/pedido-estado-qr.component';
 import { EscanerQrComponent } from './components/escaner-qr/escaner-qr.component';
+import { EstadisticasPedidosComponent } from './components/estadisticas-pedidos/estadisticas-pedidos.component';
 
 export const routes: Routes = [
     {path: '', component:BodyComponent},
@@ -83,5 +84,6 @@ export const routes: Routes = [
     { path: 'etiquetas/:id', component: EtiquetasViewerComponent },
     { path: 'pedido-estado/:id', component: PedidoEstadoQrComponent },
     { path: 'escaner', component: EscanerQrComponent },
+    { path: 'estadisticas', component: EstadisticasPedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'seguimiento', component: SeguimientoClientesComponent }
 ];

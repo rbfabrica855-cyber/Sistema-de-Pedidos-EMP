@@ -59,3 +59,91 @@ export interface PedidoCorte {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface EstadisticasPedidosResponse {
+  resumen: {
+    totalPedidos: number;
+    pedidosCortados: number;
+    pedidosEnCorte: number;
+    pedidosPendientesCorte: number;
+    pedidosConCantoListo: number;
+    pedidosListosRetirar: number;
+    pedidosEntregados: number;
+    pedidosDescargados: number;
+    pedidosPendientesDescarga: number;
+    pedidosModificados: number;
+    totalPlacas: number;
+    placasCortadas: number;
+    placasEnCorte: number;
+    placasPendientes: number;
+    totalPiezas: number;
+    piezasCortadas: number;
+    piezasConCantoListo: number;
+    m2PlacasTotal: number;
+    m2PiezasTotal: number;
+    aprovechamientoPct: number;
+    metrosCantoTotal: number;
+    metrosCantoPegados: number;
+  };
+  coloresMasUsados: {
+    color: string;
+    placas: number;
+    placasCortadas: number;
+    pedidos: number;
+    piezas: number;
+    m2: number;
+    porcentajePlacas: number;
+  }[];
+  materialesMasUsados: {
+    material: string;
+    espesorMm: number;
+    placas: number;
+    placasCortadas: number;
+    pedidos: number;
+    piezas: number;
+    m2: number;
+    porcentajePlacas: number;
+  }[];
+  cantosMasUsados: {
+    canto: string;
+    metros: number;
+    piezas: number;
+    pedidos: number;
+  }[];
+  porEspesor: {
+    espesorMm: number;
+    label: string;
+    placas: number;
+    placasCortadas: number;
+    pedidos: number;
+    porcentajePlacas: number;
+  }[];
+  porDia: {
+    fecha: string;
+    fechaIso: string;
+    pedidos: number;
+    placas: number;
+    placasCortadas: number;
+    piezas: number;
+  }[];
+  porSucursal: {
+    sucursal: string;
+    pedidos: number;
+    placas: number;
+    placasCortadas: number;
+    piezas: number;
+  }[];
+  estados: {
+    cortes: Record<string, number>;
+    cantos: Record<string, number>;
+    entrega: Record<string, number>;
+  };
+  topClientes: {
+    cliente: string;
+    pedidos: number;
+    placas: number;
+    placasCortadas: number;
+    piezas: number;
+    ultimaFecha: string;
+  }[];
+}
