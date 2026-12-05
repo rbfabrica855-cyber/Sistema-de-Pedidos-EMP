@@ -4,7 +4,10 @@ const PedidoCorte = require('../models/PedidoCorte');
 const { combinarPedidoLepton } = require('../utils/leptonParser');
 const { buildZipBuffer } = require('../utils/zipBuilder');
 const { injectDualQrIntoEmf } = require('../utils/emfQrInjector');
-const { calcularEstadisticasPedidos } = require('../utils/estadisticasPedidos');
+const {
+  calcularEstadisticasPedidos,
+  calcularResumenCantoPedido,
+} = require('../utils/estadisticasPedidos');
 
 function emitirAlertaPedido(req, evento, pedido) {
   try {
@@ -175,12 +178,14 @@ function construirEntradasPedido(pedido, prefixFolder = '', frontendUrl = '') {
   return { folderBase, entries };
 }
 
-// Tablero público / para clientes (solo campos seguros de seguimiento)
+// Tablero público / para clientes (solo campos seguros de seguimiento; oculta entregados por defecto)
 exports.seguimientoClientes = async (req, res) => {
   try {
     const { q, estadoEntrega } = req.query;
     const filtro = {};
-    if (estadoEntrega && estadoEntrega !== 'Todos') {
+    if (!estadoEntrega || estadoEntrega === 'Activos') {
+      filtro.estadoEntrega = { $ne: 'Entregado' };
+    } else if (estadoEntrega !== 'Todos') {
       filtro.estadoEntrega = estadoEntrega;
     }
     if (q && q.trim()) {
@@ -188,12 +193,18 @@ exports.seguimientoClientes = async (req, res) => {
       filtro.$or = [{ cliente: rx }, { numeroPedido: rx }, { material: rx }];
     }
 
-    const pedidos = await PedidoCorte.find(filtro)
+    const docs = await PedidoCorte.find(filtro)
       .select(
-        'numeroPedido cliente sucursal sucursalOrigen fechaPedido material espesorMm cantidadPlacas llevaCantos estadoCortes estadoCantos estadoEntrega createdAt updatedAt'
+        'numeroPedido cliente sucursal sucursalOrigen fechaPedido material espesorMm cantidadPlacas llevaCantos estadoCortes estadoCantos estadoEntrega piezas createdAt updatedAt'
       )
       .sort({ createdAt: -1 })
-      .limit(120);
+      .limit(120)
+      .lean();
+
+    const pedidos = docs.map(({ piezas, ...rest }) => {
+      const { metrosCanto } = calcularResumenCantoPedido(piezas);
+      return { ...rest, metrosCanto };
+    });
 
     res.json(pedidos);
   } catch (error) {
@@ -210,7 +221,11 @@ exports.obtenerPedidos = async (req, res) => {
     if (sucursal && sucursal !== 'Todas') filtro.sucursal = sucursal;
     if (estadoCortes && estadoCortes !== 'Todos') filtro.estadoCortes = estadoCortes;
     if (estadoCantos && estadoCantos !== 'Todos') filtro.estadoCantos = estadoCantos;
-    if (estadoEntrega && estadoEntrega !== 'Todos') filtro.estadoEntrega = estadoEntrega;
+    if (estadoEntrega === 'Activos') {
+      filtro.estadoEntrega = { $ne: 'Entregado' };
+    } else if (estadoEntrega && estadoEntrega !== 'Todos') {
+      filtro.estadoEntrega = estadoEntrega;
+    }
     if (estadoDescarga === 'Pendientes') filtro.descargadoPorRioBlanco = { $ne: true };
     if (estadoDescarga === 'Descargados') filtro.descargadoPorRioBlanco = true;
 
@@ -219,10 +234,16 @@ exports.obtenerPedidos = async (req, res) => {
       filtro.$or = [{ cliente: rx }, { material: rx }, { numeroPedido: rx }, { carpetaOrigen: rx }];
     }
 
-    const pedidos = await PedidoCorte.find(filtro)
+    const docs = await PedidoCorte.find(filtro)
       .select('-archivosOriginales')
       .sort({ createdAt: -1 })
-      .limit(300);
+      .limit(300)
+      .lean();
+
+    const pedidos = docs.map((p) => ({
+      ...p,
+      ...calcularResumenCantoPedido(p.piezas),
+    }));
     res.json(pedidos);
   } catch (error) {
     console.error('Error al obtener pedidos:', error);

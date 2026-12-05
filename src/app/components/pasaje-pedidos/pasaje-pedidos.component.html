@@ -100,7 +100,14 @@
               <span><strong>Material:</strong> {{ item.material }}</span>
               <span><strong>Placas:</strong> {{ item.cantidadPlacas }} ({{ item.placaLargoMm }}×{{ item.placaAnchoMm }})</span>
               <span><strong>Piezas:</strong> {{ totalPiezasItem(item) }} en {{ item.piezas.length }} medida(s)</span>
-              <span><strong>Cantos:</strong> {{ item.llevaCantos ? 'Sí (detectados en EMF)' : 'Sin cantos' }}</span>
+              <span>
+                <strong>Cantos:</strong>
+                @if (item.llevaCantos) {
+                  {{ metrosCantoItem(item) }} m (detectados en EMF)
+                } @else {
+                  Sin cantos
+                }
+              </span>
             </div>
           </div>
         }

@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { PiezaCorte, SucursalEMP } from '../../models/pedido-corte';
 import { LoginService } from '../../services/login.service';
 import { PedidoCorteService } from '../../services/pedido-corte.service';
+import { calcularMetrosCantoPiezas } from '../../utils/canto-metrics.util';
 import { NavComponent } from '../main-page/nav/nav.component';
 
 interface GrupoArchivos {
@@ -228,6 +229,10 @@ export class PasajePedidosComponent implements OnInit {
 
   totalPiezasItem(item: ItemPreview): number {
     return item.piezas.reduce((acc, p) => acc + (p.cantidad || 0), 0);
+  }
+
+  metrosCantoItem(item: ItemPreview): number {
+    return calcularMetrosCantoPiezas(item.piezas || []);
   }
 
   // Carga manual

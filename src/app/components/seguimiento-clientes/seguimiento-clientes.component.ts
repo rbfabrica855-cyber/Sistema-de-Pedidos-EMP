@@ -24,7 +24,7 @@ export class SeguimientoClientesComponent implements OnInit {
   gruposPorDia: GrupoDiaSeguimiento[] = [];
   cargando = false;
   busqueda = '';
-  filtroEntrega = 'Todos';
+  filtroEntrega = 'Activos';
 
   constructor(
     private pedidoService: PedidoCorteService,

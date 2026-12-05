@@ -512,6 +512,37 @@
   color: #0f172a;
 }
 
+.mts-canto-tag {
+  color: #b91c1c !important;
+  background: #fee2e2;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+}
+
+.cantos-desglose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.canto-chip {
+  width: auto;
+  background: #fff1f2;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+  border-radius: 6px;
+  padding: 0.14rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.total-canto-lbl {
+  text-align: right !important;
+  font-weight: 700;
+  color: #334155 !important;
+}
+
 .estados-grid {
   margin-top: 1rem;
   padding-top: 0.9rem;

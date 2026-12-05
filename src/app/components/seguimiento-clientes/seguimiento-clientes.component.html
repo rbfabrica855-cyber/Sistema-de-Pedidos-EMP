@@ -24,7 +24,7 @@
     </div>
 
     <div class="estado-tabs">
-      @for (est of ['Todos', 'En taller', 'Listo para retirar', 'Entregado']; track est) {
+      @for (est of ['Activos', 'En taller', 'Listo para retirar']; track est) {
         <button
           class="tab-pill"
           [class.activo]="filtroEntrega === est"
@@ -66,6 +66,7 @@
                 <p class="seg-material">{{ p.material }}</p>
                 <p class="seg-meta">
                   {{ p.cantidadPlacas }} placa(s) · Taller: <strong>{{ p.sucursal }}</strong>
+                  @if (p.metrosCanto && p.metrosCanto > 0) { · {{ p.metrosCanto }} m canto }
                   @if (p.fechaPedido) { · {{ p.fechaPedido }} }
                 </p>
 

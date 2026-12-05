@@ -143,10 +143,11 @@
     <div class="filtro-item">
       <label>Entrega</label>
       <select [(ngModel)]="filtroEntrega" (change)="cargarPedidos()">
-        <option value="Todos">Todos</option>
+        <option value="Activos">Activos (sin entregados)</option>
         <option value="En taller">En taller</option>
         <option value="Listo para retirar">Listo para retirar</option>
-        <option value="Entregado">Entregado</option>
+        <option value="Entregado">Entregados (historial)</option>
+        <option value="Todos">Todos (incl. entregados)</option>
       </select>
     </div>
     <button class="btn-filtrar" (click)="cargarPedidos()">Buscar</button>
@@ -170,7 +171,12 @@
               </span>
               <span class="material-symbols-rounded">calendar_today</span>
               <strong>Día {{ grupo.fecha }}</strong>
-              <span class="dia-count">{{ grupo.pedidos.length }} pedido(s)</span>
+              <span class="dia-count">
+                {{ grupo.pedidos.length }} pedido(s)
+                @if (grupo.metrosCantoDia > 0) {
+                  · {{ grupo.metrosCantoDia }} m canto
+                }
+              </span>
               @if (grupo.pendientesDescarga > 0) {
                 <span class="dia-pend-badge">{{ grupo.pendientesDescarga }} sin descargar</span>
               } @else {
@@ -241,10 +247,22 @@
                       <p class="meta-txt">
                         <strong>{{ p.cantidadPlacas }}</strong> placa(s) ({{ p.placaLargoMm }} × {{ p.placaAnchoMm }} mm)
                         · <strong>{{ totalPiezas(p) }}</strong> piezas totales
+                        @if (metrosCantoPedido(p) > 0) {
+                          · <strong class="mts-canto-tag">{{ metrosCantoPedido(p) }} m de canto</strong>
+                        } @else {
+                          · <span>Sin canto</span>
+                        }
                         @if (p.observaciones) {
                           · <em>Obs: {{ p.observaciones }}</em>
                         }
                       </p>
+                      @if (p.desgloseCantos && p.desgloseCantos.length > 0) {
+                        <div class="cantos-desglose">
+                          @for (dc of p.desgloseCantos; track dc.canto) {
+                            <span class="canto-chip">{{ dc.canto }}: {{ dc.metros }} m</span>
+                          }
+                        </div>
+                      }
                     </div>
                   </div>
 
@@ -316,6 +334,7 @@
                             <th>Medidas (mm)</th>
                             <th>Canto</th>
                             <th>Lados con canto</th>
+                            <th>Mts canto</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -326,9 +345,16 @@
                               <td>{{ pz.largoMm }} × {{ pz.anchoMm }}</td>
                               <td>{{ pz.cantoNombre || '—' }}</td>
                               <td>{{ resumenBordes(pz.bordes) }}</td>
+                              <td><strong>{{ metrosCantoPz(pz) }} m</strong></td>
                             </tr>
                           }
                         </tbody>
+                        <tfoot>
+                          <tr>
+                            <td colspan="5" class="total-canto-lbl">Total metros de canto del pedido</td>
+                            <td><strong>{{ metrosCantoPedido(p) }} m</strong></td>
+                          </tr>
+                        </tfoot>
                       </table>
                     </div>
                   }

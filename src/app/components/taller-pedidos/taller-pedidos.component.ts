@@ -14,6 +14,10 @@ import {
 import { LoginService } from '../../services/login.service';
 import { PedidoCorteService } from '../../services/pedido-corte.service';
 import { SocketService } from '../../services/socket.service';
+import {
+  calcularMetrosCantoPieza,
+  calcularMetrosCantoPiezas,
+} from '../../utils/canto-metrics.util';
 import { leerPaqueteLeptonUnico, PaqueteLeptonLeido } from '../../utils/lepton-files.util';
 import { NavComponent } from '../main-page/nav/nav.component';
 
@@ -21,6 +25,7 @@ export interface GrupoDiaTaller {
   fecha: string;
   pedidos: PedidoCorte[];
   pendientesDescarga: number;
+  metrosCantoDia: number;
 }
 
 export interface AlertaPedidoEntrante {
@@ -50,7 +55,7 @@ export class TallerPedidosComponent implements OnInit, OnDestroy {
   filtroSucursal = 'Todas';
   filtroCortes = 'Todos';
   filtroCantos = 'Todos';
-  filtroEntrega = 'Todos';
+  filtroEntrega = 'Activos';
   filtroDescarga = 'Todos';
   busqueda = '';
 
@@ -290,7 +295,18 @@ export class TallerPedidosComponent implements OnInit, OnDestroy {
         fecha,
         pedidos: lista,
         pendientesDescarga: lista.filter((x) => !x.descargadoPorRioBlanco).length,
+        metrosCantoDia:
+          Math.round(lista.reduce((acc, item) => acc + this.metrosCantoPedido(item), 0) * 10) / 10,
       }));
+  }
+
+  metrosCantoPedido(p: PedidoCorte): number {
+    if (typeof p.metrosCanto === 'number') return p.metrosCanto;
+    return calcularMetrosCantoPiezas(p.piezas || []);
+  }
+
+  metrosCantoPz(pz: any): number {
+    return calcularMetrosCantoPieza(pz);
   }
 
   toggleDia(fecha: string): void {
@@ -347,7 +363,13 @@ export class TallerPedidosComponent implements OnInit, OnDestroy {
     this.pedidoService.actualizarEstado(p._id, { estadoEntrega }).subscribe({
       next: (res) => {
         p.estadoEntrega = res.pedido.estadoEntrega;
-        this.toastr.success(`${p.numeroPedido}: Entrega -> ${estadoEntrega}`);
+        if (estadoEntrega === 'Entregado' && this.filtroEntrega === 'Activos') {
+          this.pedidos = this.pedidos.filter((item) => item._id !== p._id);
+          this.reconstruirGrupos();
+          this.toastr.success(`${p.numeroPedido} marcado Entregado y ocultado del tablero activo.`);
+        } else {
+          this.toastr.success(`${p.numeroPedido}: Entrega -> ${estadoEntrega}`);
+        }
       },
       error: () => this.toastr.error('Error al actualizar entrega.'),
     });

@@ -25,10 +25,10 @@ export class PedidoCorteService {
     return this.http.get<PedidoCorte>(`${this.url}/etiqueta-publica/${id}`);
   }
 
-  getSeguimientoClientes(q = '', estadoEntrega = 'Todos'): Observable<PedidoCorte[]> {
+  getSeguimientoClientes(q = '', estadoEntrega = 'Activos'): Observable<PedidoCorte[]> {
     let params = new HttpParams();
     if (q) params = params.set('q', q);
-    if (estadoEntrega && estadoEntrega !== 'Todos') params = params.set('estadoEntrega', estadoEntrega);
+    if (estadoEntrega) params = params.set('estadoEntrega', estadoEntrega);
     return this.http.get<PedidoCorte[]>(`${this.url}/seguimiento`, { params });
   }
 

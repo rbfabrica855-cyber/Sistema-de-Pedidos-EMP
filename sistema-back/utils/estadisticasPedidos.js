@@ -59,6 +59,27 @@ function round2(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+function calcularResumenCantoPedido(piezas = []) {
+  let metrosTotal = 0;
+  const porTipo = new Map();
+
+  for (const pz of piezas || []) {
+    const m = calcularMetrosCantoPieza(pz);
+    if (m <= 0) continue;
+    metrosTotal += m;
+    const key = (pz.cantoNombre || 'CANTO').trim().toUpperCase();
+    porTipo.set(key, (porTipo.get(key) || 0) + m);
+  }
+
+  return {
+    metrosCanto: round1(metrosTotal),
+    desgloseCantos: Array.from(porTipo.entries()).map(([canto, metros]) => ({
+      canto,
+      metros: round1(metros),
+    })),
+  };
+}
+
 function calcularEstadisticasPedidos(pedidos = [], filtros = {}) {
   const { sucursal = 'Todas', desde = '', hasta = '' } = filtros;
 
@@ -367,6 +388,8 @@ function calcularEstadisticasPedidos(pedidos = [], filtros = {}) {
 
 module.exports = {
   calcularEstadisticasPedidos,
+  calcularMetrosCantoPieza,
+  calcularResumenCantoPedido,
   limpiarNombreMaterial,
   extraerColorDeMaterial,
 };

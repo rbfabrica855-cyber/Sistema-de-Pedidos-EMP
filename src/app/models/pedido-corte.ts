@@ -56,6 +56,8 @@ export interface PedidoCorte {
   descargadoPorRioBlanco?: boolean;
   versionPedido?: number;
   fechaUltimaModificacion?: string;
+  metrosCanto?: number;
+  desgloseCantos?: { canto: string; metros: number }[];
   createdAt?: string;
   updatedAt?: string;
 }
