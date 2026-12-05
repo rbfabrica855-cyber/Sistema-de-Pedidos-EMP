@@ -125,10 +125,11 @@ function construirEntradasPedido(pedido, prefixFolder = '', frontendUrl = '') {
       if (!ef || !ef.base64) return;
       const rawEmf = Buffer.from(ef.base64, 'base64');
       const piezaNum = extraerNumeroPiezaDeEmf(ef.nombre, idx + 1);
+      const codigoCorto = pedido.numeroPedido || pedido._id;
       const emfData = frontendUrl
         ? injectDualQrIntoEmf(rawEmf, {
-            urlEtiqueta: `${frontendUrl}/etiquetas/${pedido._id}?pieza=${piezaNum}`,
-            urlEstado: `${frontendUrl}/pedido-estado/${pedido._id}`,
+            urlEtiqueta: `${frontendUrl}/e/${codigoCorto}/${piezaNum}`,
+            urlEstado: `${frontendUrl}/s/${codigoCorto}`,
             codigoPedido: pedido.numeroPedido,
             piezaLabel: `P${piezaNum}`,
           })

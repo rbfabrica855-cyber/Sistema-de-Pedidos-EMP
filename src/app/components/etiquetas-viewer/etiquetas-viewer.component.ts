@@ -46,15 +46,13 @@ export class EtiquetasViewerComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    const piezaParam = Number(this.route.snapshot.queryParamMap.get('pieza'));
+    const piezaPath = Number(this.route.snapshot.paramMap.get('pieza'));
+    const piezaQuery = Number(this.route.snapshot.queryParamMap.get('pieza'));
+    const piezaParam = Number.isFinite(piezaPath) && piezaPath > 0 ? piezaPath : piezaQuery;
     this.piezaFiltro = Number.isFinite(piezaParam) && piezaParam > 0 ? piezaParam : null;
     if (!id) return;
 
-    const obs = this.loginService.getToken()
-      ? this.pedidoService.getPedidoById(id)
-      : this.pedidoService.getEtiquetaPublica(id);
-
-    obs.subscribe({
+    this.pedidoService.getEtiquetaPublica(id).subscribe({
       next: (data) => {
         this.pedido = data;
         this.cargando = false;
@@ -76,30 +74,35 @@ export class EtiquetasViewerComponent implements OnInit {
     if (!this.pedido) return;
     const salida: EtiquetaRender[] = [];
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const id = this.pedido._id || '';
+    const codigo = this.pedido.numeroPedido || this.pedido._id || '';
 
-    if (id) {
-      this.qrEstadoDataUrl = await QRCode.toDataURL(`${origin}/pedido-estado/${id}`, {
-        margin: 1,
-        width: 140,
+    if (codigo) {
+      this.qrEstadoDataUrl = await QRCode.toDataURL(`${origin}/s/${codigo}`, {
+        margin: 2,
+        width: 150,
       });
     }
 
     const todas = this.pedido.piezas || [];
-    const filtradas =
-      this.piezaFiltro !== null
-        ? todas.filter((pz, idx) => (pz.numero || idx + 1) === this.piezaFiltro)
-        : [];
-    const piezasVisibles = filtradas.length > 0 ? filtradas : todas;
+    let piezasVisibles = todas;
+    if (this.piezaFiltro !== null) {
+      const targetNum = this.piezaFiltro;
+      const emfName = `${targetNum}.emf`.toLowerCase();
+      const porArchivo = todas.filter((pz) => (pz.origenArchivo || '').toLowerCase() === emfName);
+      const porNumero = todas.filter((pz, idx) => (pz.numero || idx + 1) === targetNum);
+      if (porArchivo.length > 0) piezasVisibles = porArchivo;
+      else if (porNumero.length > 0) piezasVisibles = porNumero;
+      else if (targetNum >= 1 && targetNum <= todas.length) piezasVisibles = [todas[targetNum - 1]];
+    }
 
     for (let idx = 0; idx < piezasVisibles.length; idx++) {
       const pz = piezasVisibles[idx];
       const piezaIndice = pz.numero || idx + 1;
       const box = this.calcularCajaSvg(pz.largoMm, pz.anchoMm);
-      const qrEtiquetaDataUrl = id
-        ? await QRCode.toDataURL(`${origin}/etiquetas/${id}?pieza=${piezaIndice}`, {
-            margin: 1,
-            width: 140,
+      const qrEtiquetaDataUrl = codigo
+        ? await QRCode.toDataURL(`${origin}/e/${codigo}/${piezaIndice}`, {
+            margin: 2,
+            width: 150,
           })
         : '';
 

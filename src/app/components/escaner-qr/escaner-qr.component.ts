@@ -69,6 +69,7 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
   private stream: MediaStream | null = null;
   private scanTimer: any = null;
   private detectando = false;
+  private tickCount = 0;
   private barcodeDetector: any = null;
   private ultimoRaw = '';
   private ultimoTs = 0;
@@ -210,21 +211,42 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
           }
         }
 
-        // Fallback jsQR escalado a 520px ancho (ultra rápido en celular)
+        // Fallback jsQR multi-escala: alterna recorte central nítido (para QRs chicos) y cuadro completo
         if (!decoded) {
           const canvas = this.canvasRef?.nativeElement;
           if (canvas) {
-            const targetW = Math.min(520, video.videoWidth);
-            const targetH = Math.round((video.videoHeight / video.videoWidth) * targetW);
+            this.tickCount++;
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const usarCropCentral = this.tickCount % 2 === 1;
+            const invMode = this.tickCount % 4 === 0 ? 'attemptBoth' : 'dontInvert';
+
+            let sx = 0;
+            let sy = 0;
+            let sw = vw;
+            let sh = vh;
+            let targetW = Math.min(720, vw);
+            let targetH = Math.round((vh / vw) * targetW);
+
+            if (usarCropCentral) {
+              const side = Math.round(Math.min(vw, vh) * 0.68);
+              sx = Math.round((vw - side) / 2);
+              sy = Math.round((vh - side) / 2);
+              sw = side;
+              sh = side;
+              targetW = Math.min(540, side);
+              targetH = targetW;
+            }
+
             if (canvas.width !== targetW || canvas.height !== targetH) {
               canvas.width = targetW;
               canvas.height = targetH;
             }
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             if (ctx) {
-              ctx.drawImage(video, 0, 0, targetW, targetH);
+              ctx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
               const imgData = ctx.getImageData(0, 0, targetW, targetH);
-              const qr = jsQR(imgData.data, targetW, targetH, { inversionAttempts: 'dontInvert' });
+              const qr = jsQR(imgData.data, targetW, targetH, { inversionAttempts: invMode });
               if (qr?.data) decoded = qr.data;
             }
           }
@@ -293,20 +315,41 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
     modo: 'etiqueta' | 'estado';
   } {
     const txt = String(raw || '').trim();
-    const esEstado = /\/pedido-estado\//i.test(txt);
+    const esEstado = /\/(?:pedido-estado|s)\//i.test(txt);
     const modo: 'etiqueta' | 'estado' = esEstado ? 'estado' : 'etiqueta';
 
     try {
       const u = new URL(txt);
-      const piezaQ = Number(u.searchParams.get('pieza'));
       const parts = u.pathname.split('/').filter(Boolean);
-      const id = parts[parts.length - 1] || txt;
+      const idxCorto = parts.findIndex((s) => s.toLowerCase() === 'e' || s.toLowerCase() === 's');
+      if (idxCorto >= 0 && parts[idxCorto + 1]) {
+        const idCorto = decodeURIComponent(parts[idxCorto + 1]);
+        const pPath = parts[idxCorto + 2] ? Number(parts[idxCorto + 2]) : NaN;
+        const pQuery = Number(u.searchParams.get('pieza'));
+        const piezaNum = Number.isFinite(pPath) && pPath > 0 ? pPath : pQuery;
+        return {
+          idOrNumero: idCorto,
+          pieza: Number.isFinite(piezaNum) && piezaNum > 0 ? piezaNum : null,
+          modo: parts[idxCorto].toLowerCase() === 's' ? 'estado' : 'etiqueta',
+        };
+      }
+
+      const piezaQ = Number(u.searchParams.get('pieza'));
+      const id = decodeURIComponent(parts[parts.length - 1] || txt);
       return {
         idOrNumero: id,
         pieza: Number.isFinite(piezaQ) && piezaQ > 0 ? piezaQ : null,
         modo,
       };
     } catch {
+      const mCorto = txt.match(/\/(e|s)\/([a-zA-Z0-9_-]+)(?:\/(\d+))?/i);
+      if (mCorto) {
+        return {
+          idOrNumero: mCorto[2],
+          pieza: mCorto[3] ? Number(mCorto[3]) : null,
+          modo: mCorto[1].toLowerCase() === 's' ? 'estado' : 'etiqueta',
+        };
+      }
       const m = txt.match(/(?:etiquetas|pedido-estado)\/([a-zA-Z0-9_-]+)(?:.*pieza=(\d+))?/i);
       if (m) {
         return { idOrNumero: m[1], pieza: m[2] ? Number(m[2]) : null, modo };
@@ -350,7 +393,10 @@ export class EscanerQrComponent implements OnInit, OnDestroy {
       return;
     }
     const lista = this.pedido.piezas;
-    const idxMatch = lista.findIndex((p) => Number(p.numero) === Number(numOrIndex));
+    const emfName = `${numOrIndex}.emf`.toLowerCase();
+    const idxEmf = lista.findIndex((p) => (p.origenArchivo || '').toLowerCase() === emfName);
+    const idxMatch =
+      idxEmf >= 0 ? idxEmf : lista.findIndex((p) => Number(p.numero) === Number(numOrIndex));
     const idx =
       idxMatch >= 0
         ? idxMatch

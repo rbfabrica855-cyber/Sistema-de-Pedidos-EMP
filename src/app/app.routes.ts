@@ -82,7 +82,10 @@ export const routes: Routes = [
     { path: 'taller', component: TallerPedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'pasaje-pedidos', component: PasajePedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'etiquetas/:id', component: EtiquetasViewerComponent },
+    { path: 'e/:id/:pieza', component: EtiquetasViewerComponent },
+    { path: 'e/:id', component: EtiquetasViewerComponent },
     { path: 'pedido-estado/:id', component: PedidoEstadoQrComponent },
+    { path: 's/:id', component: PedidoEstadoQrComponent },
     { path: 'escaner', component: EscanerQrComponent },
     { path: 'estadisticas', component: EstadisticasPedidosComponent, canActivate: [loginGuardSucursal] },
     { path: 'seguimiento', component: SeguimientoClientesComponent }

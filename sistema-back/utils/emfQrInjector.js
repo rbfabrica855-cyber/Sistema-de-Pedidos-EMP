@@ -119,7 +119,11 @@ function buildQrRectRecords(texto, xStart, yTop, boxSize) {
   const qr = QRCode.create(String(texto), { errorCorrectionLevel: 'M' });
   const count = qr.modules.size;
   const recs = [];
-  const step = boxSize / count;
+  // Usar tamaño de módulo entero exacto para que ninguna celda varíe de ancho al imprimir
+  const mod = Math.max(4, Math.floor(boxSize / count));
+  const exactSize = mod * count;
+  const xOffset = Math.round(xStart + (boxSize - exactSize) / 2);
+  const yOffset = Math.round(yTop - (boxSize - exactSize) / 2);
 
   // Dibujar módulos oscuros agrupando corridas horizontales para mantener el EMF liviano
   for (let row = 0; row < count; row++) {
@@ -133,11 +137,11 @@ function buildQrRectRecords(texto, xStart, yTop, boxSize) {
       while (col < count && qr.modules.get(row, col)) {
         col++;
       }
-      const x1 = Math.round(xStart + startCol * step);
-      const x2 = Math.round(xStart + col * step);
+      const x1 = xOffset + startCol * mod;
+      const x2 = xOffset + col * mod;
       // En MM_LOMETRIC el eje Y crece hacia arriba (top > bottom en coordenadas lógicas)
-      const y1 = Math.round(yTop - row * step);
-      const y2 = Math.round(yTop - (row + 1) * step);
+      const y1 = yOffset - row * mod;
+      const y2 = yOffset - (row + 1) * mod;
       recs.push(recRect(x1, y1, x2, y2));
     }
   }
@@ -199,38 +203,38 @@ function injectDualQrIntoEmf(emfBuffer, opts = {}) {
 
   const extraRecs = [];
   extraRecs.push(recUInt32(EMR_SETMAPMODE, MM_LOMETRIC));
-  // Limpiar franja derecha sin pisar el borde redondeado original (x=1002..1295)
+  // Limpiar franja derecha sin pisar el borde redondeado original (x=1002..1310)
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, WHITE_BRUSH));
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, NULL_PEN));
-  extraRecs.push(recRect(1002, 0, 1295, -605));
+  extraRecs.push(recRect(1002, 0, 1310, -605));
 
   // Separador vertical
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, BLACK_PEN));
   extraRecs.push(recPoint(EMR_MOVETOEX, 1005, -20));
   extraRecs.push(recPoint(EMR_LINETO, 1005, -580));
 
-  // QR 1 (Arriba): Ver Etiqueta (19.5mm x 19.5mm)
+  // QR 1 (Arriba): Ver Etiqueta (con zona silenciosa generosa alrededor)
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, BLACK_BRUSH));
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, NULL_PEN));
   if (opts.urlEtiqueta) {
-    extraRecs.push(...buildQrRectRecords(opts.urlEtiqueta, 1042, -18, 195));
+    extraRecs.push(...buildQrRectRecords(opts.urlEtiqueta, 1038, -22, 210));
   }
 
-  // QR 2 (Abajo): Marcar Estado (19.5mm x 19.5mm)
+  // QR 2 (Abajo): Marcar Estado
   if (opts.urlEstado) {
-    extraRecs.push(...buildQrRectRecords(opts.urlEstado, 1042, -295, 195));
+    extraRecs.push(...buildQrRectRecords(opts.urlEstado, 1038, -285, 210));
   }
 
   // Textos debajo de cada QR (lfHeight positivo en MM_LOMETRIC para que salgan derechos)
-  extraRecs.push(recCreateArialFont(fontHandle, 22, 700));
+  extraRecs.push(recCreateArialFont(fontHandle, 21, 700));
   extraRecs.push(recUInt32(EMR_SELECTOBJECT, fontHandle));
   extraRecs.push(recUInt32(EMR_SETBKMODE, TRANSPARENT));
   extraRecs.push(recUInt32(EMR_SETTEXTCOLOR, 0x00000000));
   extraRecs.push(recUInt32(EMR_SETTEXTALIGN, TA_CENTER));
-  extraRecs.push(recExtTextOutW(1140, -225, opts.piezaLabel ? `ETIQUETA · ${opts.piezaLabel}` : 'VER ETIQUETA'));
-  extraRecs.push(recExtTextOutW(1140, -500, 'MARCAR ESTADO'));
+  extraRecs.push(recExtTextOutW(1143, -240, opts.piezaLabel ? `ETIQUETA · ${opts.piezaLabel}` : 'VER ETIQUETA'));
+  extraRecs.push(recExtTextOutW(1143, -503, 'MARCAR ESTADO'));
   if (opts.codigoPedido) {
-    extraRecs.push(recExtTextOutW(1140, -532, opts.codigoPedido));
+    extraRecs.push(recExtTextOutW(1143, -535, opts.codigoPedido));
   }
   extraRecs.push(recUInt32(EMR_DELETEOBJECT, fontHandle));
 
@@ -245,18 +249,18 @@ function injectDualQrIntoEmf(emfBuffer, opts = {}) {
   const prefix = Buffer.from(emfBuffer.subarray(0, eofOffset));
   const out = Buffer.concat([prefix, ...extraRecs, eofRec]);
 
-  // Actualizar cabecera del EMF con nuevo tamaño, cantidad de registros, marco (129mm x 60mm) y bounds
+  // Actualizar cabecera del EMF con nuevo tamaño, cantidad de registros, marco (131mm x 60mm) y bounds
   const szDevX = out.readUInt32LE(72) || 5100;
   const szMmX = out.readUInt32LE(80) || 216;
   const pxPer01Mm = szDevX / (szMmX * 10);
 
   const oldBoundsRight = out.readInt32LE(16);
-  const newBoundsRight = Math.max(oldBoundsRight, Math.ceil(1295 * pxPer01Mm));
+  const newBoundsRight = Math.max(oldBoundsRight, Math.ceil(1310 * pxPer01Mm));
   out.writeInt32LE(newBoundsRight, 16);
 
   const oldFrameRight = out.readInt32LE(32);
   const oldFrameBottom = out.readInt32LE(36);
-  out.writeInt32LE(Math.max(oldFrameRight, 12900), 32);
+  out.writeInt32LE(Math.max(oldFrameRight, 13100), 32);
   out.writeInt32LE(Math.max(oldFrameBottom, 6000), 36);
 
   out.writeUInt32LE(out.length, 48); // nBytes
